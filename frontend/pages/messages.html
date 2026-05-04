@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mesajlar – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css"/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="inbox-layout" id="inboxLayout">
+    <!-- LEFT: Conversation List -->
+    <div class="conv-list">
+      <div class="conv-list-header">
+        <h2 data-i18n="inbox">Mesajlar</h2>
+        <input class="conv-search" id="convSearch" data-i18n-placeholder="search_conversations" placeholder="Sohbetlerde ara..." oninput="filterConversations()"/>
+      </div>
+      <div class="conv-list-body" id="convListBody">
+        <div style="padding:40px;text-align:center">
+          <div class="spinner" style="margin:0 auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Message Panel -->
+    <div class="msg-panel" id="msgPanel">
+      <div class="msg-empty-state" id="msgEmptyState">
+        <div class="icon">💬</div>
+        <h3 data-i18n="select_conversation">Bir sohbet seçin</h3>
+        <p data-i18n="select_conversation_desc">Sol taraftan bir sohbet seçerek mesajlaşmaya başlayabilirsiniz.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, API_BASE, isLoggedIn, showToast, getUser, escapeHtml, escapeAttr, imageUrl, getListingUrl } from "/js/api.js";
+    import { initI18n, t, translatePage, formatCurrency, formatTimeAgo } from "/js/i18n.js";
+    import { getCurrentRegion, getRegionCurrency, initExchangeRates, convertPrice } from "/js/regions.js";
+
+    function isImageMime(mime) { return (mime || "").startsWith("image/"); }
+    function formatFileSize(bytes) {
+      if (!bytes) return "";
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function renderAttachments(attachments, baseUrl) {
+      if (!attachments || !attachments.length) return "";
+      return attachments.map(att => {
+        const url = imageUrl(att.url) || att.url;
+        const safeName = escapeHtml(att.originalName || "Dosya");
+        const size = formatFileSize(att.size);
+        if (isImageMime(att.mimeType)) {
+          return `<div class="msg-attachment msg-attachment-img">
+            <img src="${escapeAttr(url)}" alt="${safeName}" onclick="window.open('${escapeAttr(url)}','_blank')" style="cursor:zoom-in"/>
+          </div>`;
+        }
+        return `<div class="msg-attachment msg-attachment-file">
+          <a href="${escapeAttr(url)}" target="_blank" download="${safeName}">
+            <span class="file-icon">📎</span>
+            <span class="file-info">
+              <span class="file-name">${safeName}</span>
+              <span class="file-size">${size}</span>
+            </span>
+          </a>
+        </div>`;
+      }).join("");
+    }
+
+    await initI18n();
+    await initExchangeRates();
+    document.getElementById("navContainer").innerHTML = renderNav();
+    translatePage();
+
+    if (!isLoggedIn()) {
+      window.location.href = "./login.html";
+    }
+
+    const currentUser = getUser();
+    const currentUserId = currentUser?.id || currentUser?._id || "";
+    let conversations = [];
+    let activeConvId = null;
+    let msgPollInterval = null;
+
+    // Check URL for specific conversation
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlConvId = urlParams.get("id");
+
+    async function loadConversations() {
+      try {
+        const res = await apiRequest("/messages/conversations");
+        conversations = res.conversations || [];
+        renderConversations();
+
+        if (urlConvId && !activeConvId) {
+          openConversation(urlConvId);
+        }
+      } catch (e) {
+        document.getElementById("convListBody").innerHTML = `
+          <div class="msg-empty-state">
+            <div class="icon">📭</div>
+            <h3>${t("no_messages")}</h3>
+            <p>${t("no_messages_desc")}</p>
+          </div>
+        `;
+      }
+    }
+
+    function renderConversations(filter = "") {
+      const body = document.getElementById("convListBody");
+      let filtered = conversations;
+
+      if (filter) {
+        const needle = filter.toLowerCase();
+        filtered = conversations.filter(c =>
+          (c.listing?.title || "").toLowerCase().includes(needle) ||
+          (c.other?.name || "").toLowerCase().includes(needle)
+        );
+      }
+
+      if (!filtered.length) {
+        body.innerHTML = `
+          <div class="msg-empty-state" style="padding:40px">
+            <div class="icon">📭</div>
+            <h3>${t("no_messages")}</h3>
+            <p>${t("no_messages_desc")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = filtered.map(c => {
+        const listing = c.listing || {};
+        const other = c.other || {};
+        const lastMsg = c.lastMessage || {};
+        const unread = c.unread || 0;
+        const isActive = c._id === activeConvId;
+        const imgSrc = imageUrl(listing.images?.[0]);
+        const previewText = lastMsg.text ? (lastMsg.text.length > 40 ? lastMsg.text.substring(0, 40) + "..." : lastMsg.text) : "";
+        const preview = escapeHtml(previewText);
+        const time = lastMsg.createdAt ? formatTimeAgo(lastMsg.createdAt) : "";
+        const otherName = escapeHtml(other.name || "Kullanıcı");
+        const listingTitle = escapeHtml(listing.title || "İlan");
+
+        return `
+          <div class="conv-item ${isActive ? 'active' : ''}" onclick="openConversation('${c._id}')">
+            <div class="conv-item-img">
+              ${imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt="" onerror="this.parentElement.textContent='Gorsel yok'"/>` : (listing.category === 'property' ? 'Ev' : 'Arac')}
+            </div>
+            <div class="conv-item-body">
+              <div class="conv-item-name">${otherName}</div>
+              <div class="conv-item-listing">${listingTitle}</div>
+              <div class="conv-item-preview">${preview}</div>
+            </div>
+            <div class="conv-item-meta">
+              <div class="conv-item-time">${time}</div>
+              ${unread > 0 ? `<div class="conv-badge">${unread}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.filterConversations = function() {
+      const q = document.getElementById("convSearch").value;
+      renderConversations(q);
+    };
+
+    window.openConversation = async function(convId) {
+      activeConvId = convId;
+      renderConversations(document.getElementById("convSearch").value);
+
+      // Show messages panel on mobile
+      document.getElementById("inboxLayout").classList.add("show-messages");
+
+      const panel = document.getElementById("msgPanel");
+      panel.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%"><div class="spinner"></div></div>`;
+
+      try {
+        const res = await apiRequest(`/messages/conversation/${convId}`);
+        const { conversation, messages } = res;
+        const listing = conversation.listing || {};
+        const other = conversation.other || {};
+        const imgSrc = imageUrl(listing.images?.[0]);
+        const price = listing.price ? formatCurrency(
+          convertPrice(listing.price, listing.currency || "TRY", getRegionCurrency(getCurrentRegion())),
+          getRegionCurrency(getCurrentRegion())
+        ) : "";
+        const headerTitle = escapeHtml(`${other.name || "Kullanıcı"} · ${listing.title || ""}`);
+        const listingUrl = listing.title ? escapeAttr(getListingUrl(listing)) : "";
+
+        // Build message bubbles with date dividers
+        let messagesHtml = "";
+        let lastDate = "";
+        messages.forEach(m => {
+          const msgDate = new Date(m.createdAt).toLocaleDateString();
+          if (msgDate !== lastDate) {
+            const dateLabel = getDateLabel(m.createdAt);
+            messagesHtml += `<div class="msg-date-divider">${escapeHtml(dateLabel)}</div>`;
+            lastDate = msgDate;
+          }
+          const senderId = (m.sender?._id || m.sender || "").toString();
+          const isSent = senderId === currentUserId;
+          const time = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const senderName = escapeHtml(isSent ? t("you") : (m.sender?.name || ""));
+          const messageText = escapeHtml(m.text || "");
+          const attachmentsHtml = renderAttachments(m.attachments);
+
+          messagesHtml += `
+            <div class="msg-bubble ${isSent ? 'sent' : 'received'}">
+              ${attachmentsHtml}
+              ${messageText ? `<div class="msg-text">${messageText}</div>` : ''}
+              <div class="msg-bubble-meta">${senderName} · ${time}</div>
+            </div>
+          `;
+        });
+
+        panel.innerHTML = `
+          <div class="msg-header">
+            <button class="msg-back-btn" onclick="goBackToList()">← ${t("inbox")}</button>
+            <div class="msg-header-img">
+              ${imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt=""/>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:22px">${listing.category === 'property' ? 'Ev' : 'Arac'}</div>`}
+            </div>
+            <div class="msg-header-info">
+              <div class="msg-header-title">${headerTitle}</div>
+              <div class="msg-header-sub">${price} ${listingUrl ? `<a href="${listingUrl}" style="color:var(--accent);margin-left:8px">${t("go_to_listing")} →</a>` : ''}</div>
+            </div>
+          </div>
+          <div class="msg-body" id="msgBody">
+            ${messagesHtml || `<div style="text-align:center;color:var(--text3);padding:40px">${t("no_messages")}</div>`}
+          </div>
+          <div class="msg-input-area">
+            <input type="file" id="fileInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.txt" style="display:none" />
+            <button class="msg-attach-btn" onclick="document.getElementById('fileInput').click()" title="Dosya/Fotoğraf Ekle">📎</button>
+            <div class="msg-input-wrap">
+              <div class="msg-pending-files" id="pendingFiles"></div>
+              <textarea id="msgInput" rows="1" placeholder="${t("type_message")}" onkeydown="handleMsgKey(event)"></textarea>
+            </div>
+            <button class="msg-send-btn" onclick="sendMessage()">${t("send")}</button>
+          </div>
+        `;
+
+        // Scroll to bottom
+        const msgBody = document.getElementById("msgBody");
+        if (msgBody) msgBody.scrollTop = msgBody.scrollHeight;
+
+        // Attach file input handler
+        document.getElementById("fileInput")?.addEventListener("change", handleFileSelect);
+
+        // Mark as read
+        await apiRequest(`/messages/conversation/${convId}/read`, { method: "PUT" });
+
+        // Update conversation unread in list
+        const conv = conversations.find(c => c._id === convId);
+        if (conv) conv.unread = 0;
+        renderConversations(document.getElementById("convSearch").value);
+
+        // Poll for new messages
+        if (msgPollInterval) clearInterval(msgPollInterval);
+        msgPollInterval = setInterval(() => refreshMessages(convId), 5000);
+
+      } catch (e) {
+        panel.innerHTML = `<div class="msg-empty-state"><div class="icon">⚠️</div><h3>${t("connection_error")}</h3></div>`;
+      }
+    };
+
+    async function refreshMessages(convId) {
+      if (activeConvId !== convId) return;
+      try {
+        const res = await apiRequest(`/messages/conversation/${convId}`);
+        const { messages } = res;
+        const msgBody = document.getElementById("msgBody");
+        if (!msgBody) return;
+
+        const wasAtBottom = msgBody.scrollHeight - msgBody.scrollTop - msgBody.clientHeight < 50;
+
+        let html = "";
+        let lastDate = "";
+        messages.forEach(m => {
+          const msgDate = new Date(m.createdAt).toLocaleDateString();
+          if (msgDate !== lastDate) {
+            html += `<div class="msg-date-divider">${escapeHtml(getDateLabel(m.createdAt))}</div>`;
+            lastDate = msgDate;
+          }
+          const senderId = (m.sender?._id || m.sender || "").toString();
+          const isSent = senderId === currentUserId;
+          const time = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const senderName = escapeHtml(isSent ? t("you") : (m.sender?.name || ""));
+          const messageText = escapeHtml(m.text || "");
+          const attachmentsHtml = renderAttachments(m.attachments);
+          html += `
+            <div class="msg-bubble ${isSent ? 'sent' : 'received'}">
+              ${attachmentsHtml}
+              ${messageText ? `<div class="msg-text">${messageText}</div>` : ''}
+              <div class="msg-bubble-meta">${senderName} · ${time}</div>
+            </div>
+          `;
+        });
+
+        msgBody.innerHTML = html;
+        if (wasAtBottom) msgBody.scrollTop = msgBody.scrollHeight;
+      } catch {}
+    }
+
+    function getDateLabel(dateStr) {
+      const d = new Date(dateStr);
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+
+      if (d.toDateString() === today.toDateString()) return t("today");
+      if (d.toDateString() === yesterday.toDateString()) return t("yesterday");
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // Pending attachments state
+    let pendingAttachments = [];
+
+    window.handleFileSelect = async function(e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      if (pendingAttachments.length + files.length > 5) {
+        showToast("En fazla 5 dosya ekleyebilirsiniz", "error");
+        return;
+      }
+
+      const formData = new FormData();
+      files.forEach(f => formData.append("files", f));
+
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(`${API_BASE}/messages/upload-attachments`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Yükleme hatası");
+
+        pendingAttachments.push(...(data.attachments || []));
+        renderPendingFiles();
+      } catch (err) {
+        showToast(err.message || "Dosya yüklenemedi", "error");
+      }
+
+      // Reset input
+      e.target.value = "";
+    };
+
+    function renderPendingFiles() {
+      const container = document.getElementById("pendingFiles");
+      if (!container) return;
+      if (!pendingAttachments.length) { container.innerHTML = ""; return; }
+
+      container.innerHTML = pendingAttachments.map((att, i) => {
+        const safeName = escapeHtml(att.originalName || "Dosya");
+        if (isImageMime(att.mimeType)) {
+          const url = imageUrl(att.url) || att.url;
+          return `<div class="pending-file">
+            <img src="${escapeAttr(url)}" alt=""/>
+            <button onclick="removePending(${i})">×</button>
+          </div>`;
+        }
+        return `<div class="pending-file pending-file-doc">
+          <span>📎 ${safeName}</span>
+          <button onclick="removePending(${i})">×</button>
+        </div>`;
+      }).join("");
+    }
+
+    window.removePending = function(index) {
+      pendingAttachments.splice(index, 1);
+      renderPendingFiles();
+    };
+
+    window.sendMessage = async function() {
+      const input = document.getElementById("msgInput");
+      const text = input?.value?.trim();
+      if ((!text && !pendingAttachments.length) || !activeConvId) return;
+
+      input.value = "";
+      input.disabled = true;
+
+      try {
+        const body = { conversationId: activeConvId };
+        if (text) body.text = text;
+        if (pendingAttachments.length) body.attachments = pendingAttachments;
+
+        await apiRequest("/messages/reply", {
+          method: "POST",
+          body: JSON.stringify(body)
+        });
+
+        pendingAttachments = [];
+        renderPendingFiles();
+
+        await refreshMessages(activeConvId);
+        // Reload conversations to update last message
+        const res = await apiRequest("/messages/conversations");
+        conversations = res.conversations || [];
+        renderConversations(document.getElementById("convSearch").value);
+      } catch (e) {
+        showToast(e.message || "Mesaj gönderilemedi", "error");
+      } finally {
+        if (input) input.disabled = false;
+        input?.focus();
+      }
+    };
+
+    window.handleMsgKey = function(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    };
+
+    window.goBackToList = function() {
+      document.getElementById("inboxLayout").classList.remove("show-messages");
+      activeConvId = null;
+      if (msgPollInterval) clearInterval(msgPollInterval);
+    };
+
+    loadConversations();
+  </script>
+</body>
+</html>

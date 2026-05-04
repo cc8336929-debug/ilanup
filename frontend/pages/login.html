@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giriş Yap – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <!-- gelistirme.txt §2.2: SEO meta description -->
+  <meta name="description" content="İlanUP hesabınıza giriş yapın. Ücretsiz ilan verin, favorilerinizi yönetin." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 36px;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo a {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .auth-logo a span {
+      color: var(--accent);
+    }
+
+    .auth-title {
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .auth-sub {
+      font-size: 14px;
+      color: var(--text3);
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 14px;
+      color: var(--text3);
+    }
+
+    .auth-footer a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    @media (max-width: 480px) {
+      .auth-page {
+        align-items: flex-start;
+        padding: 16px 8px;
+      }
+
+      .auth-card {
+        padding: 20px 14px;
+        border-radius: 16px;
+      }
+
+      .auth-logo {
+        margin-bottom: 20px;
+      }
+
+      .auth-title {
+        font-size: 20px;
+      }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo"><a href="../index.html">ilan<span>Up</span></a></div>
+      <h1 class="auth-title" data-i18n="welcome">Hoş Geldin 👋</h1>
+      <p class="auth-sub" data-i18n="login_subtitle">Hesabına giriş yap</p>
+
+      <div class="form-group">
+        <label class="form-label" for="email" data-i18n="email">E-posta</label>
+        <input class="form-input" id="email" type="email" placeholder="ornek@mail.com" autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password" data-i18n="password">Şifre</label>
+        <div class="input-wrap" style="position:relative">
+          <input class="form-input" id="password" type="password" placeholder="Şifreniz"
+            autocomplete="current-password" />
+          <button onclick="togglePass()"
+            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px"
+            id="eyeBtn">👁️</button>
+        </div>
+        <div style="text-align: right; margin-top: 8px;">
+          <a href="./forgot-password.html" style="font-size: 13px; color: var(--accent); font-weight: 500;"
+            data-i18n="forgot_password">Şifremi Unuttum</a>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" id="loginBtn" onclick="doLogin()" style="margin-top:8px"
+        data-i18n="login">
+        Giriş Yap
+      </button>
+
+      <div class="auth-footer">
+        <span data-i18n="no_account">Hesabın yok mu?</span> <a href="./register.html" data-i18n="register">Üye Ol</a>
+      </div>
+
+
+
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest, saveAuth, isLoggedIn, showToast, getParam } from "/js/api.js";
+    import { initI18n, t, translatePage } from "/js/i18n.js";
+
+    await initI18n();
+    translatePage();
+
+    if (isLoggedIn()) window.location.href = "../index.html";
+
+    const redirect = getParam("redirect");
+
+    window.togglePass = function () {
+      const inp = document.getElementById("password");
+      inp.type = inp.type === "password" ? "text" : "password";
+    };
+
+    window.doLogin = async function () {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      if (!email || !password) { showToast("E-posta ve şifre zorunludur", "error"); return; }
+
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true; btn.textContent = "Giriş yapılıyor...";
+
+      try {
+        const { token, user } = await apiRequest("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password })
+        });
+        saveAuth(token, user);
+        showToast("Giriş başarılı!", "success");
+        setTimeout(() => {
+          window.location.href = redirect ? `./${redirect}.html` : "../index.html";
+        }, 600);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "Giriş Yap";
+
+        // E-posta doğrulanmamışsa özel banner göster
+        if (e.needsVerification) {
+          showToast(e.message || "Hesabınız doğrulanmamış, yönlendiriliyorsunuz...", "info");
+          setTimeout(() => {
+            window.location.href = `./verify-email.html?email=${encodeURIComponent(email)}`;
+          }, 1500);
+        } else {
+          showToast(e.message, "error");
+        }
+      }
+    };
+
+    document.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+  </script>
+</body>
+
+</html>

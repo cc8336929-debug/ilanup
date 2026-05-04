@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Üye Ol – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <!-- gelistirme.txt §2.2: SEO meta description -->
+  <meta name="description" content="İlanUP'a ücretsiz üye olun. Hemen kaydolun ve ilan vermeye başlayın."/>
+  <meta name="robots" content="noindex, follow"/>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .auth-card { width: 100%; max-width: 440px; background: var(--bg2); border: 1px solid var(--border); border-radius: 24px; padding: 40px 36px; }
+    .auth-logo { text-align: center; margin-bottom: 32px; }
+    .auth-logo a { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--text); }
+    .auth-logo a span { color: var(--accent); }
+    .auth-title { font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+    .auth-sub { font-size: 14px; color: var(--text3); text-align: center; margin-bottom: 28px; }
+    .auth-footer { text-align: center; margin-top: 24px; font-size: 14px; color: var(--text3); }
+    .auth-footer a { color: var(--accent); font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: var(--bg3); overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; transition: all .3s; }
+    @media (max-width: 480px) {
+      .auth-page { align-items: flex-start; padding: 16px 8px; }
+      .auth-card { padding: 20px 14px; border-radius: 16px; }
+      .auth-logo { margin-bottom: 20px; }
+      .auth-title { font-size: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo"><a href="../index.html">ilan<span>TR</span></a></div>
+      <h1 class="auth-title" data-i18n="register">Ücretsiz Üye Ol 🚀</h1>
+      <p class="auth-sub" data-i18n="register_subtitle">Hemen kaydol, ilan vermeye başla</p>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label" for="name" data-i18n="full_name">Ad Soyad *</label>
+          <input class="form-input" id="name" placeholder="Adınız Soyadınız"/>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="email" data-i18n="email">E-posta *</label>
+          <input class="form-input" id="email" type="email" placeholder="ornek@mail.com"/>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="phone" data-i18n="phone">Telefon *</label>
+          <input class="form-input" id="phone" placeholder="05xx xxx xx xx" type="tel"/>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="country">Ulke *</label>
+          <input class="form-input" id="countrySearch" placeholder="Ulke ara..." oninput="filterCountries(this.value)" style="margin-bottom:8px"/>
+          <select class="form-select" id="country" onchange="onCountryChange()"></select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="city" data-i18n="city">Şehir</label>
+          <select class="form-select" id="city">
+            <option value="">Şehir seçin (opsiyonel)</option>
+          </select>
+          <input class="form-input hidden" id="cityText" placeholder="Sehir yazin" style="margin-top:8px"/>
+          <div class="form-hint" id="cityHint"></div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="password" data-i18n="password">Şifre *</label>
+          <input class="form-input" id="password" type="password" placeholder="En az 6 karakter" oninput="checkStrength()"/>
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="form-hint" id="strengthLabel"></div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="password2">Şifre Tekrar *</label>
+          <input class="form-input" id="password2" type="password" placeholder="Şifreyi tekrar girin"/>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" id="regBtn" onclick="doRegister()" style="margin-top:8px" data-i18n="register">
+        Üye Ol →
+      </button>
+
+      <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:14px">
+        Kaydolarak <a href="#" style="color:var(--accent)" data-i18n="terms">Kullanım Koşullarını</a> kabul etmiş olursun.
+      </div>
+
+      <div class="auth-footer">
+        <span data-i18n="have_account">Zaten üye misin?</span> <a href="./login.html" data-i18n="login">Giriş Yap</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest, saveAuth, isLoggedIn, showToast } from "/js/api.js";
+    import { initI18n, t, translatePage } from "/js/i18n.js";
+    import { buildCountryOptions, getPreferredCountry, getRegionCities } from "/js/regions.js";
+
+    await initI18n();
+    translatePage();
+
+    if (isLoggedIn()) window.location.href = "../index.html";
+
+    let selectedCountry = getPreferredCountry();
+
+    function renderCountryOptions(query = "") {
+      const sel = document.getElementById("country");
+      sel.innerHTML = buildCountryOptions(selectedCountry, { includeWorld: false, query });
+      if (sel.value) selectedCountry = sel.value;
+    }
+
+    async function loadCities(countryCode = selectedCountry, selectedCity = "") {
+      const cities = await getRegionCities(countryCode);
+      const sel = document.getElementById("city");
+      const text = document.getElementById("cityText");
+      const hint = document.getElementById("cityHint");
+      sel.innerHTML = `<option value="">Sehir secin (opsiyonel)</option>`;
+      cities.forEach(c => {
+        const o = document.createElement("option");
+        o.value = c;
+        o.textContent = c;
+        if (c === selectedCity) o.selected = true;
+        sel.appendChild(o);
+      });
+      const useText = cities.length === 0 || (selectedCity && !cities.includes(selectedCity));
+      sel.classList.toggle("hidden", useText);
+      text.classList.toggle("hidden", !useText);
+      if (useText) text.value = selectedCity || "";
+      hint.textContent = useText ? "Bu ulke icin sehir adini yazabilirsin." : "";
+    }
+
+    window.filterCountries = function(value) {
+      renderCountryOptions(value);
+    };
+
+    window.onCountryChange = function() {
+      selectedCountry = document.getElementById("country").value;
+      loadCities(selectedCountry);
+    };
+
+    renderCountryOptions();
+    loadCities(selectedCountry);
+
+    window.checkStrength = function() {
+      const p = document.getElementById("password").value;
+      const fill = document.getElementById("strengthFill");
+      const label = document.getElementById("strengthLabel");
+      let score = 0;
+      if (p.length >= 6) score++;
+      if (p.length >= 10) score++;
+      if (/[A-Z]/.test(p)) score++;
+      if (/[0-9]/.test(p)) score++;
+      if (/[^A-Za-z0-9]/.test(p)) score++;
+      const colors = ["#ff4d6d","#ffd166","#ffd166","#00e87a","#00e87a"];
+      const labels = ["Çok Zayıf","Zayıf","Orta","Güçlü","Çok Güçlü"];
+      fill.style.width = `${score * 20}%`;
+      fill.style.background = colors[score - 1] || "#ff4d6d";
+      label.textContent = p.length ? labels[score - 1] || "Çok Zayıf" : "";
+    };
+
+    window.doRegister = async function() {
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const country = document.getElementById("country").value;
+      const city = document.getElementById("city").classList.contains("hidden")
+        ? document.getElementById("cityText").value.trim()
+        : document.getElementById("city").value;
+      const password = document.getElementById("password").value;
+      const password2 = document.getElementById("password2").value;
+
+      if (!name || !email || !phone || !country || !password) { showToast("Zorunlu alanlari doldurun", "error"); return; }
+      if (password !== password2) { showToast("Şifreler eşleşmiyor", "error"); return; }
+      if (password.length < 6) { showToast("Şifre en az 6 karakter olmalı", "error"); return; }
+
+      const btn = document.getElementById("regBtn");
+      btn.disabled = true; btn.textContent = "Kayıt yapılıyor...";
+
+      try {
+        const { token, user } = await apiRequest("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ name, email, phone, password, city, country })
+        });
+        saveAuth(token, user);
+        localStorage.setItem("region", country);
+        showToast("Kayıt başarılı! Doğrulama sayfasına yönlendiriliyorsunuz...", "success");
+        setTimeout(() => window.location.href = `./verify-email.html?email=${encodeURIComponent(email)}`, 800);
+      } catch (e) {
+        showToast(e.message, "error");
+        btn.disabled = false; btn.textContent = "Üye Ol →";
+      }
+    };
+
+    document.addEventListener("keydown", e => { if (e.key === "Enter") doRegister(); });
+  </script>
+</body>
+</html>

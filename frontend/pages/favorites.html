@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Favorilerim – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .favorites-page { padding: 48px 0 80px; }
+    @media (max-width: 640px) {
+      .favorites-page { padding: 20px 0 52px; }
+      .favorites-page .section-header { margin-bottom: 16px !important; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="container favorites-page">
+    <div class="section-header" style="margin-bottom:28px">
+      <h1 class="section-title" data-i18n="favorites">❤️ Favorilerim</h1>
+    </div>
+    <div class="listings-grid" id="favGrid">
+      <div class="skeleton" style="height:280px;border-radius:16px"></div>
+      <div class="skeleton" style="height:280px;border-radius:16px"></div>
+      <div class="skeleton" style="height:280px;border-radius:16px"></div>
+    </div>
+  </div>
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, isLoggedIn, formatPrice, timeAgo, imgOrPlaceholder, escapeHtml, escapeAttr, getListingUrl } from "/js/api.js";
+    import { initI18n, t, translatePage } from "/js/i18n.js";
+    import { getCurrentRegion, getRegionCurrency } from "/js/regions.js";
+
+    await initI18n();
+    document.getElementById("navContainer").innerHTML = renderNav();
+    translatePage();
+    if (!isLoggedIn()) { window.location.href = "./login.html"; }
+    const regionCurrency = getRegionCurrency(getCurrentRegion());
+
+    async function load() {
+      try {
+        const listings = await apiRequest("/listings/user/favorites");
+        const grid = document.getElementById("favGrid");
+        if (!listings.length) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">❤️</div><h3>${t("no_listings")}</h3><p>${t("no_listings_desc")}</p></div>`;
+          return;
+        }
+        grid.innerHTML = listings.map(l => {
+          const listingType = l.listingType === "rent" ? "rent" : "sale";
+          return `
+          <a href="${escapeAttr(getListingUrl(l))}">
+            <div class="listing-card-img">
+              ${imgOrPlaceholder(l.images, l.category)}
+              <span class="listing-badge badge-${listingType}">${listingType === "sale" ? t("for_sale") : t("for_rent")}</span>
+            </div>
+            <div class="listing-card-body">
+              <div class="listing-card-price">${formatPrice(l.price, l.currency || regionCurrency)}</div>
+              <div class="listing-card-title">${escapeHtml(l.title || "")}</div>
+              <div class="listing-card-meta">
+                <span>📍 ${escapeHtml(l.city || "")} / ${escapeHtml(l.district || "")}</span>
+                <span>🕐 ${timeAgo(l.createdAt)}</span>
+              </div>
+            </div>
+          </a>`;
+        }).join("");
+      } catch (e) {
+        document.getElementById("favGrid").innerHTML = `<p style="color:var(--red)">${escapeHtml(e.message)}</p>`;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

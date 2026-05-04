@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>İlan Detayı - İlanUP</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <!-- gelistirme.txt §2.2: SEO meta description -->
+    <meta name="description" content="İlan detayını görüntüle. Fotoğraflar, özellikler, konum ve iletişim bilgileri İlanUP'da."/>
+    <meta name="robots" content="index, follow"/>
+    <link rel="stylesheet" href="../css/styles.css" />
+    
+    <!-- gelistirme.txt §2.2: Harita Entegrasyonu -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <style>
+      .detail-layout {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 36px;
+        padding: 40px 0 80px;
+        align-items: start;
+      }
+      .gallery {
+        border-radius: 24px;
+        overflow: hidden;
+        margin-bottom: 24px;
+        position: relative;
+      }
+      .gallery-main {
+        aspect-ratio: 16/9;
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0,0,0,.2);
+      }
+      .gallery-main img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .gallery-thumbs {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .gallery-thumb {
+        width: 90px;
+        height: 64px;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: border-color 0.15s, transform 0.2s;
+        flex-shrink: 0;
+      }
+      .gallery-thumb:hover { transform: translateY(-2px); }
+      .gallery-thumb.active {
+        border-color: var(--accent);
+      }
+      .gallery-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .detail-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 32px;
+      }
+      .detail-price {
+        font-family: "Syne", sans-serif;
+        font-size: 38px;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--accent) 0%, #a4ffd4 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 8px;
+        letter-spacing: -0.5px;
+      }
+      .detail-title {
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 14px;
+        line-height: 1.3;
+      }
+      .detail-location {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text2);
+        font-size: 14px;
+        margin-bottom: 24px;
+      }
+      .detail-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 28px;
+      }
+      .meta-item {
+        background: var(--bg3);
+        border-radius: 14px;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        transition: background 0.2s;
+      }
+      .meta-item:hover { background: rgba(255,255,255,0.03); }
+      .meta-label {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        margin-bottom: 6px;
+      }
+      .meta-value {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .contact-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 32px;
+        position: sticky;
+        top: 88px;
+        box-shadow: 0 12px 32px rgba(0,0,0,.15);
+      }
+      .seller-info {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .seller-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--bg3) 0%, var(--bg2) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        border: 1px solid var(--border2);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      }
+      .seller-name {
+        font-weight: 700;
+        font-size: 17px;
+        margin-bottom: 2px;
+      }
+      .seller-since {
+        font-size: 12px;
+        color: var(--text3);
+      }
+      .phone-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        padding: 16px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--accent) 0%, #00c666 100%);
+        color: #020f06;
+        font-weight: 800;
+        font-size: 16px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 14px rgba(0,232,122,.2);
+      }
+      .phone-btn:hover {
+        background: linear-gradient(135deg, #00c666 0%, #00ad58 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,232,122,.3);
+      }
+      .phone-hidden {
+        letter-spacing: 2px;
+      }
+      .desc-section {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 28px;
+        margin-bottom: 20px;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 14px;
+      }
+      .features-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .feature-tag {
+        padding: 6px 14px;
+        border-radius: 8px;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text2);
+      }
+      .equipment-section { margin-top: 22px; display: grid; gap: 14px; }
+      .equipment-group-detail { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--bg3); }
+      .equipment-group-detail h4 { font-size: 14px; margin-bottom: 10px; color: var(--text); }
+      .equipment-items { display: flex; flex-wrap: wrap; gap: 8px; }
+      .equipment-item { padding: 6px 10px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--border); color: var(--text2); font-size: 13px; }
+      .vehicle-damage-report {
+        margin-top: 22px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--bg3);
+        padding: 18px;
+      }
+      .car-damage-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .damage-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--text2);
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .damage-legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        background: var(--damage-color);
+      }
+      .damage-report-body {
+        display: grid;
+        grid-template-columns: minmax(260px, 420px) minmax(220px, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .detail-damage-car {
+        max-width: 390px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      .damage-car-frame {
+        width: min(100%, 360px);
+        padding: 12px;
+        border-radius: 12px;
+        background: #fff9e7;
+        border: 1px solid rgba(255, 209, 102, .35);
+      }
+      .damage-car-svg { width: 100%; height: auto; display: block; overflow: visible; }
+      .damage-car-base { fill: #f7f7f7; stroke: #e2e4e7; stroke-width: 6; }
+      .damage-wheel { fill: #d7d9dd; stroke: #f4f4f4; stroke-width: 5; }
+      .damage-window { fill: rgba(255, 255, 255, .84); stroke: rgba(210, 214, 220, .9); stroke-width: 4; }
+      .damage-light { fill: #fff; stroke: rgba(210, 214, 220, .85); stroke-width: 3; }
+      .damage-svg-part { fill: var(--part-fill); stroke: rgba(255, 255, 255, .62); stroke-width: 3; }
+      .damage-svg-part[data-status="original"] { --part-fill: #c9c9c9; }
+      .damage-svg-part[data-status="local_painted"] { --part-fill: #ff984e; }
+      .damage-svg-part[data-status="painted"] { --part-fill: #4f83c7; }
+      .damage-svg-part[data-status="changed"] { --part-fill: #ff5a3d; }
+      .damage-info-list {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--bg2);
+        padding: 16px;
+        min-height: 180px;
+      }
+      .damage-info-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+      .damage-info-list p,
+      .damage-info-list li {
+        color: var(--text2);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .damage-info-list ul {
+        display: grid;
+        gap: 8px;
+        padding-left: 18px;
+      }
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 20px 0 0;
+        font-size: 13px;
+        color: var(--text3);
+        flex-wrap: wrap;
+      }
+      .breadcrumb a {
+        color: var(--text3);
+        transition: color 0.15s;
+      }
+      .breadcrumb a:hover {
+        color: var(--text);
+      }
+      .fav-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 12px;
+        border-radius: 14px;
+        background: var(--bg3);
+        color: var(--text2);
+        font-size: 14px;
+        font-weight: 600;
+        border: 1px solid var(--border2);
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 12px;
+      }
+      .fav-btn.active {
+        background: rgba(255, 77, 109, 0.1);
+        color: var(--red);
+        border-color: rgba(255, 77, 109, 0.3);
+      }
+      .report-btn {
+        width: 100%;
+        background: none;
+        border: none;
+        color: var(--text3);
+        font-size: 12px;
+        cursor: pointer;
+        padding: 8px;
+        text-decoration: underline;
+        transition: color 0.15s;
+      }
+      .report-btn:hover {
+        color: var(--red);
+      }
+      @media (max-width: 900px) {
+        .detail-layout {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          padding: 16px 0 48px;
+        }
+        .left-column, .right-column {
+          display: contents; /* Allows children to be ordered via flex order */
+        }
+        .contact-card {
+          position: static;
+        }
+        /* Mobile Order Reorganization */
+        .mobile-order-1 { order: 1; margin-bottom: 0 !important; } /* Gallery */
+        .mobile-order-2 { order: 2; margin-bottom: 8px; } /* Contact Card */
+        .mobile-order-3 { order: 3; } /* Details / Features */
+        .mobile-order-4 { order: 4; } /* Description */
+        .mobile-order-5 { order: 5; margin-top: 0 !important; position: static !important; } /* Map */
+      }
+      @media (max-width: 640px) {
+        .breadcrumb {
+          padding-top: 14px;
+          gap: 6px;
+          font-size: 12px;
+        }
+        .gallery { margin-bottom: 12px; }
+        .gallery-main { border-radius: 14px; aspect-ratio: 16/11; }
+        .detail-card { border-radius: 16px; padding: 18px; }
+        .gallery-thumb {
+          width: 58px;
+          height: 44px;
+          border-radius: 8px;
+        }
+        .desc-section,
+        .contact-card {
+          border-radius: 20px;
+          padding: 16px;
+        }
+        .contact-card {
+          border: none;
+          background: transparent;
+          padding: 0;
+        }
+        .desc-section { border: 1px solid var(--border); }
+        .detail-price { font-size: 28px; line-height: 1.15; }
+        .detail-title { font-size: 18px; overflow-wrap: anywhere; margin-bottom: 8px; }
+        .detail-location { flex-wrap: wrap; }
+        .detail-meta-grid { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+        .meta-item { padding: 10px; }
+        .meta-value { font-size: 13px; }
+        .seller-info { align-items: flex-start; }
+        .phone-btn { padding: 12px; font-size: 14px; }
+        .features-list { gap: 6px; }
+        .feature-tag { padding: 6px 10px; }
+        .vehicle-damage-report { padding: 14px; border-radius: 14px; }
+        .damage-report-body { grid-template-columns: 1fr; gap: 14px; }
+        .detail-damage-car { max-width: 340px; }
+        .damage-car-frame { padding: 9px; }
+        .damage-info-list { min-height: 0; }
+      }
+
+      /* CHAT */
+      .chat-section {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 24px;
+        margin-top: 20px;
+      }
+      .chat-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .chat-messages {
+        max-height: 320px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding-right: 4px;
+      }
+      .chat-messages::-webkit-scrollbar { width: 4px; }
+      .chat-messages::-webkit-scrollbar-track { background: transparent; }
+      .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+      .chat-bubble {
+        max-width: 78%;
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .chat-bubble.sent {
+        background: var(--accent);
+        color: #020f06;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+      }
+      .chat-bubble.received {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        color: var(--text);
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+      }
+      .chat-bubble .bubble-meta {
+        font-size: 11px;
+        margin-top: 4px;
+        opacity: 0.65;
+      }
+      .chat-input-row {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+      }
+      .chat-input-row textarea {
+        flex: 1;
+        background: var(--bg3);
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        padding: 11px 14px;
+        color: var(--text);
+        font-size: 14px;
+        resize: none;
+        outline: none;
+        font-family: 'DM Sans', sans-serif;
+        transition: border-color .15s;
+        max-height: 120px;
+      }
+      .chat-input-row textarea:focus { border-color: var(--accent); }
+      .chat-send-btn {
+        background: var(--accent);
+        color: #020f06;
+        border: none;
+        border-radius: 12px;
+        padding: 11px 18px;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background .15s;
+        white-space: nowrap;
+      }
+      .chat-send-btn:hover { background: var(--accent2); }
+      .chat-login-notice {
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text3);
+        text-align: center;
+      }
+      .chat-login-notice a { color: var(--accent); }
+    </style>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+  <body>
+    <div id="navContainer"></div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="container">
+      <div class="breadcrumb" id="breadcrumb">
+        <a href="../index.html" data-i18n="home">Ana Sayfa</a> › <span data-i18n="loading">Yükleniyor...</span>
+      </div>
+
+      <div class="detail-layout" id="detailLayout">
+        <div style="text-align: center; padding: 80px 0; grid-column: 1/-1">
+          <div class="spinner" style="margin: 0 auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Message Modal -->
+    <div id="quickMsgModal" class="modal-overlay hidden quick-msg-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title" id="quickMsgTitle">💬 Hızlı Mesaj</h3>
+          <button class="modal-close" onclick="closeQuickMsg()">×</button>
+        </div>
+        <div id="quickMsgListingBar"></div>
+        <div class="form-group">
+          <textarea class="form-textarea" id="quickMsgText" placeholder="Merhaba, ilanınızla ilgileniyorum..." rows="3"></textarea>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="sendQuickMsg()" id="quickMsgSendBtn">Gönder & Mesajlara Git</button>
+      </div>
+    </div>
+
+    <script>
+      // Quick Message Modal Logic (non-module, uses global functions)
+    </script>
+
+    <script type="module">
+      // Re-export needed functions for quick message
+      import { apiRequest, isLoggedIn, showToast, escapeHtml, escapeAttr, imageUrl } from "/js/api.js";
+      import { t } from "/js/i18n.js";
+
+      window.openQuickMessage = async function() {
+        if (!isLoggedIn()) {
+          showToast(t("login") + " gerekli", "error");
+          window.location.href = (window.location.pathname.startsWith("/ilan/") ? "/pages/" : "./") + "login.html";
+          return;
+        }
+
+        const listing = window._currentListing;
+        if (!listing) return;
+
+        // Check if conversation already exists
+        try {
+          const res = await apiRequest(`/messages/check-listing/${listing._id}`);
+          if (res.conversationId) {
+            window.location.href = `${window.location.pathname.startsWith("/ilan/") ? "/pages/" : "./"}messages.html?id=${res.conversationId}`;
+            return;
+          }
+        } catch {}
+
+        // Show modal
+        const bar = document.getElementById("quickMsgListingBar");
+        const imgSrc = imageUrl(listing.images?.[0]);
+        const listingTitle = escapeHtml(listing.title || "");
+        const listingPrice = listing.price ? escapeHtml(Number(listing.price).toLocaleString() + " ₺") : "";
+        bar.innerHTML = `
+          <div class="quick-msg-listing-bar">
+            ${imgSrc ? `<img src="${escapeAttr(imgSrc)}" alt=""/>` : `<div style="width:48px;height:48px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:20px">${listing.category === 'property' ? 'Ev' : 'Arac'}</div>`}
+            <div>
+              <div class="quick-msg-listing-title">${listingTitle}</div>
+              <div class="quick-msg-listing-price">${listingPrice}</div>
+            </div>
+          </div>
+        `;
+        document.getElementById("quickMsgTitle").textContent = t("quick_message");
+        document.getElementById("quickMsgText").placeholder = t("quick_message_placeholder");
+        document.getElementById("quickMsgSendBtn").textContent = t("send_and_continue");
+        document.getElementById("quickMsgModal").classList.remove("hidden");
+        document.getElementById("quickMsgText").focus();
+      };
+
+      window.closeQuickMsg = function() {
+        document.getElementById("quickMsgModal").classList.add("hidden");
+      };
+
+      window.sendQuickMsg = async function() {
+        const text = document.getElementById("quickMsgText").value.trim();
+        const listing = window._currentListing;
+        if (!text || !listing) return;
+
+        const btn = document.getElementById("quickMsgSendBtn");
+        btn.disabled = true;
+        btn.textContent = "...";
+
+        try {
+          await apiRequest("/messages", {
+            method: "POST",
+            body: JSON.stringify({ listingId: listing._id, text })
+          });
+          closeQuickMsg();
+          showToast("Mesaj gönderildi!", "success");
+          // Redirect to messages page
+          const check = await apiRequest(`/messages/check-listing/${listing._id}`);
+          if (check.conversationId) {
+            window.location.href = `${window.location.pathname.startsWith("/ilan/") ? "/pages/" : "./"}messages.html?id=${check.conversationId}`;
+          } else {
+            window.location.href = `${window.location.pathname.startsWith("/ilan/") ? "/pages/" : "./"}messages.html`;
+          }
+        } catch (e) {
+          showToast(e.message || "Mesaj gönderilemedi", "error");
+          btn.disabled = false;
+          btn.textContent = t("send_and_continue");
+        }
+      };
+    </script>
+
+
+    <!-- Report Modal -->
+    <div id="reportModal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title" data-i18n="report_title">İlanı Şikayet Et</h3>
+          <button class="modal-close" onclick="closeReport()">×</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="report_reason">Şikayet Sebebi</label>
+          <select class="form-select" id="reportReason">
+            <option value="fake" data-i18n="report_fake">Sahte / Yanıltıcı İlan</option>
+            <option value="spam" data-i18n="report_spam">Spam</option>
+            <option value="inappropriate" data-i18n="report_inappropriate">Uygunsuz İçerik</option>
+            <option value="wrong_price" data-i18n="report_wrong_price">Hatalı Fiyat</option>
+            <option value="duplicate" data-i18n="report_duplicate">Mükerrer İlan</option>
+            <option value="other" data-i18n="report_other">Diğer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="report_desc">Açıklama (opsiyonel)</label>
+          <textarea
+            class="form-textarea"
+            id="reportDesc"
+            data-i18n-placeholder="report_desc"
+            placeholder="Detay ekleyin..."
+            rows="3"
+          ></textarea>
+        </div>
+        <button class="btn btn-danger btn-full" onclick="submitReport()" data-i18n="report_submit">
+          Şikayet Gönder
+        </button>
+      </div>
+    </div>
+
+    <script type="module">
+            import { renderNav } from "/js/nav.js";
+            import {
+              apiRequest,
+              formatPrice,
+              timeAgo,
+              isLoggedIn,
+              showToast,
+              getParam,
+              escapeHtml,
+              escapeAttr,
+              imageUrl,
+              getUser,
+              cacheListingForDetail
+            } from "/js/api.js";
+            import { initI18n, t, translatePage, formatCurrency } from "/js/i18n.js";
+            import { getCurrentRegion, getRegionCurrency, initExchangeRates, convertPrice } from "/js/regions.js";
+
+            await initI18n();
+            await initExchangeRates();
+            document.getElementById("navContainer").innerHTML = renderNav();
+            translatePage();
+            const regionCurrency = getRegionCurrency(getCurrentRegion());
+            const _inIlan = window.location.pathname.startsWith("/ilan/");
+            const _pagesPrefix = _inIlan ? "/pages/" : "./";
+
+            let slug = getParam("slug");
+            let id = getParam("id");
+            let listingId = null;
+            let isFav = false;
+            let phoneRevealed = false;
+            const DAMAGE_STATUS_OPTIONS = [
+              { value: "original", label: "Orijinal", color: "#9aa0a6" },
+              { value: "local_painted", label: "Lokal Boyalı", color: "#ff984e" },
+              { value: "painted", label: "Boyalı", color: "#4ea9ff" },
+              { value: "changed", label: "Değişen", color: "#ff4d6d" }
+            ];
+            const DAMAGE_PARTS = [
+              { key: "frontBumper", label: "Ön Tampon", area: "frontBumper" },
+              { key: "frontHood", label: "Motor Kaputu", area: "frontHood" },
+              { key: "roof", label: "Tavan", area: "roof" },
+              { key: "frontRightMudguard", label: "Sağ Ön Çamurluk", area: "frontRightMudguard" },
+              { key: "frontRightDoor", label: "Sağ Ön Kapı", area: "frontRightDoor" },
+              { key: "rearRightDoor", label: "Sağ Arka Kapı", area: "rearRightDoor" },
+              { key: "rearRightMudguard", label: "Sağ Arka Çamurluk", area: "rearRightMudguard" },
+              { key: "frontLeftMudguard", label: "Sol Ön Çamurluk", area: "frontLeftMudguard" },
+              { key: "frontLeftDoor", label: "Sol Ön Kapı", area: "frontLeftDoor" },
+              { key: "rearLeftDoor", label: "Sol Arka Kapı", area: "rearLeftDoor" },
+              { key: "rearLeftMudguard", label: "Sol Arka Çamurluk", area: "rearLeftMudguard" },
+              { key: "rearHood", label: "Bagaj Kapağı", area: "rearHood" },
+              { key: "rearBumper", label: "Arka Tampon", area: "rearBumper" }
+            ];
+            const VEHICLE_EQUIPMENT_GROUPS = [
+              { key: "safetyFeatures", title: "Güvenlik", items: [["abs", "ABS"], ["aeb", "AEB"], ["bas", "BAS"], ["child_lock", "Çocuk Kilidi"], ["distronic", "Distronic"], ["esp", "ESP / VSA"], ["night_vision", "Gece Görüş Sistemi"], ["driver_airbag", "Hava Yastığı (Sürücü)"], ["passenger_airbag", "Hava Yastığı (Yolcu)"], ["immobilizer", "Immobilizer"], ["isofix", "Isofix"], ["blind_spot", "Kör Nokta Uyarı Sistemi"], ["central_lock", "Merkezi Kilit"], ["lane_assist", "Şerit Takip Sistemi"], ["hill_holder", "Yokuş Kalkış Desteği"], ["fatigue_detection", "Yorgunluk Tespit Sistemi"], ["armored", "Zırhlı Araç"]] },
+              { key: "interiorFeatures", title: "İç Donanım", items: [["adaptive_cruise", "Adaptive Cruise Control"], ["keyless", "Anahtarsız Giriş ve Çalıştırma"], ["leather_seat", "Deri Koltuk"], ["recaro_seat", "Deri Recaro Koltuk"], ["electric_windows", "Elektrikli Camlar"], ["multifunction_steering", "Fonksiyonel Direksiyon"], ["rear_camera", "Geri Görüş Kamerası"], ["head_up_display", "Head-up Display"], ["cruise_control", "Hız Sabitleme Sistemi"], ["power_steering", "Hidrolik Direksiyon"], ["heated_steering", "Isıtmalı Direksiyon"], ["climate", "Klima"], ["electric_seats", "Koltuklar (Elektrikli)"], ["memory_seats", "Koltuklar (Hafızalı)"], ["heated_seats", "Koltuklar (Isıtmalı)"], ["ventilated_seats", "Koltuklar (Soğutmalı)"], ["fabric_seat", "Kumaş Koltuk"], ["auto_dimming_mirror", "Otm.Kararan Dikiz Aynası"], ["front_armrest", "Ön Koltuk Kol Dayaması"], ["start_stop", "Start / Stop"], ["trip_computer", "Yol Bilgisayarı"], ["electric_handbrake", "Elektrikli El Freni"], ["drive_modes", "Farklı Sürüş Modları"], ["black_headliner", "Siyah Tavan"]] },
+              { key: "exteriorFeatures", title: "Dış Donanım", items: [["foot_trunk", "Ayakla Açılan Bagaj Kapağı"], ["hardtop", "Hardtop"], ["adaptive_headlights", "Far (Adaptif)"], ["electric_mirrors", "Aynalar (Elektrikli)"], ["heated_mirrors", "Aynalar (Isıtmalı)"], ["memory_mirrors", "Aynalar (Hafızalı)"], ["rear_parking_sensor", "Park Sensörü (Arka)"], ["front_parking_sensor", "Park Sensörü (Ön)"], ["park_assist", "Park Asistanı"], ["sunroof", "Sunroof"], ["smart_trunk", "Akıllı Bagaj Kapağı"], ["panoramic_roof", "Panoramik Cam Tavan"], ["tow_bar", "Römork Çeki Demiri"], ["vacuum_doors", "Vakum Kapılar"]] },
+              { key: "multimediaFeatures", title: "Multimedya", items: [["android_auto", "Android Auto"], ["apple_carplay", "Apple CarPlay"], ["bluetooth", "Bluetooth"], ["usb_aux", "USB / AUX"], ["navigation", "Navigasyon"], ["voice_control", "Sesli Kumanda Sistemi"]] }
+            ];
+            const PROPERTY_FEATURE_GROUPS = [
+              { key: "facadeFeatures", title: "Cephe", items: [["bati", "Batı"], ["dogu", "Doğu"], ["guney", "Güney"], ["kuzey", "Kuzey"]] },
+              { key: "propertyInteriorFeatures", title: "İç Özellikler", items: [["adsl", "ADSL"], ["ahsap_dograma", "Ahşap Doğrama"], ["akilli_ev", "Akıllı Ev"], ["alarm_hirsiz", "Alarm (Hırsız)"], ["alarm_yangin", "Alarm (Yangın)"], ["alaturka_tuvalet", "Alaturka Tuvalet"], ["aluminyum_dograma", "Alüminyum Doğrama"], ["amerikan_kapi", "Amerikan Kapı"], ["ankastre_firin", "Ankastre Fırın"], ["barbeku", "Barbekü"], ["beyaz_esya", "Beyaz Eşya"], ["boyali", "Boyalı"], ["bulasik_makinesi", "Bulaşık Makinesi"], ["buzdolabi", "Buzdolabı"], ["camasir_kurutma", "Çamaşır Kurutma Makinesi"], ["camasir_makinesi", "Çamaşır Makinesi"], ["camasir_odasi", "Çamaşır Odası"], ["celik_kapi", "Çelik Kapı"], ["dusakabin", "Duşakabin"], ["duvar_kagidi", "Duvar Kağıdı"], ["ebeveyn_banyosu", "Ebeveyn Banyosu"], ["firin", "Fırın"], ["fiber_internet", "Fiber İnternet"], ["giyinme_odasi", "Giyinme Odası"], ["gomme_dolap", "Gömme Dolap"], ["goruntulu_diyafon", "Görüntülü Diyafon"], ["hilton_banyo", "Hilton Banyo"], ["intercom", "Intercom Sistemi"], ["isicam", "Isıcam"], ["jakuzi", "Jakuzi"], ["kapali_cam_balkon", "Kapalı / Cam Balkon"], ["kartonpiyer", "Kartonpiyer"], ["kiler", "Kiler"], ["klima", "Klima"], ["kuvet", "Küvet"], ["laminat_zemin", "Laminat Zemin"], ["marley", "Marley"], ["mobilya", "Mobilya"], ["mutfak_ankastre", "Mutfak (Ankastre)"], ["mutfak_laminat", "Mutfak (Laminat)"], ["mutfak_dogalgazi", "Mutfak Doğalgazı"], ["panjur_jaluzi", "Panjur/Jaluzi"], ["parke_zemin", "Parke Zemin"], ["pvc_dograma", "PVC Doğrama"], ["seramik_zemin", "Seramik Zemin"], ["set_ustu_ocak", "Set Üstü Ocak"], ["spot_aydinlatma", "Spot Aydınlatma"], ["sofben", "Şofben"], ["somine", "Şömine"], ["teras", "Teras"], ["termosifon", "Termosifon"], ["vestiyer", "Vestiyer"], ["yuz_tanima", "Yüz Tanıma & Parmak İzi"]] },
+              { key: "propertyExteriorFeatures", title: "Dış Özellikler", items: [["arac_sarj", "Araç Şarj İstasyonu"], ["guvenlik_24", "24 Saat Güvenlik"], ["apartman_gorevlisi", "Apartman Görevlisi"], ["buhar_odasi", "Buhar Odası"], ["cocuk_oyun", "Çocuk Oyun Parkı"], ["hamam", "Hamam"], ["hidrofor", "Hidrofor"], ["isi_yalitimi", "Isı Yalıtımı"], ["jenerator", "Jeneratör"], ["kablo_tv", "Kablo TV"], ["kamera", "Kamera Sistemi"], ["kopek_parki", "Köpek Parkı"], ["kres", "Kreş"], ["mustakil_havuz", "Müstakil Havuzlu"], ["sauna", "Sauna"], ["ses_yalitimi", "Ses Yalıtımı"], ["siding", "Siding"], ["spor_alani", "Spor Alanı"], ["su_deposu", "Su Deposu"], ["tenis_kortu", "Tenis Kortu"], ["uydu", "Uydu"], ["yangin_merdiveni", "Yangın Merdiveni"], ["acik_havuz", "Yüzme Havuzu (Açık)"], ["kapali_havuz", "Yüzme Havuzu (Kapalı)"]] },
+              { key: "neighborhoodFeatures", title: "Muhit", items: [["avm", "Alışveriş Merkezi"], ["belediye", "Belediye"], ["cami", "Cami"], ["cemevi", "Cemevi"], ["denize_sifir", "Denize Sıfır"], ["eczane", "Eczane"], ["eglence", "Eğlence Merkezi"], ["fuar", "Fuar"], ["gole_sifir", "Göle Sıfır"], ["hastane", "Hastane"], ["havra", "Havra"], ["okul", "İlkokul-Ortaokul"], ["itfaiye", "İtfaiye"], ["kilise", "Kilise"], ["lise", "Lise"], ["market", "Market"], ["park", "Park"], ["plaj", "Plaj"], ["polis", "Polis Merkezi"], ["saglik_ocagi", "Sağlık Ocağı"], ["semt_pazari", "Semt Pazarı"], ["spor_salonu", "Spor Salonu"], ["sehir_merkezi", "Şehir Merkezi"], ["universite", "Üniversite"]] },
+              { key: "transportationFeatures", title: "Ulaşım", items: [["anayol", "Anayol"], ["avrasya_tuneli", "Avrasya Tüneli"], ["bogaz_kopruleri", "Boğaz Köprüleri"], ["cadde", "Cadde"], ["deniz_otobusu", "Deniz Otobüsü"], ["dolmus", "Dolmuş"], ["e5", "E-5"], ["havaalani", "Havaalanı"], ["iskele", "İskele"], ["marmaray", "Marmaray"], ["metro", "Metro"], ["metrobus", "Metrobüs"], ["minibus", "Minibüs"], ["otobus_duragi", "Otobüs Durağı"], ["sahil", "Sahil"], ["tem", "TEM"], ["tramvay", "Tramvay"], ["tren_istasyonu", "Tren İstasyonu"]] },
+              { key: "viewFeatures", title: "Manzara", items: [["bogaz", "Boğaz"], ["deniz", "Deniz"], ["doga", "Doğa"], ["gol", "Göl"], ["havuz", "Havuz"], ["nehir", "Nehir"], ["park_yesil", "Park & Yeşil Alan"], ["sehir", "Şehir"]] },
+              { key: "housingTypeFeatures", title: "Konut Tipi", items: [["dubleks", "Dubleks"], ["en_ust_kat", "En Üst Kat"], ["ara_kat", "Ara Kat"], ["ara_kat_dubleks", "Ara Kat Dubleks"], ["bahce_dubleksi", "Bahçe Dubleksi"], ["cati_dubleksi", "Çatı Dubleksi"], ["forleks", "Forleks"], ["ters_dubleks", "Ters Dubleks"], ["tripleks", "Tripleks"]] },
+              { key: "accessibilityFeatures", title: "Engelliye ve Yaşlıya Uygun", items: [["arac_park", "Araç Park Yeri"], ["engelli_asansor", "Engelliye Uygun Asansör"], ["engelli_banyo", "Engelliye Uygun Banyo"], ["engelli_mutfak", "Engelliye Uygun Mutfak"], ["engelli_park", "Engelliye Uygun Park"], ["genis_koridor", "Geniş Koridor"], ["giris_rampa", "Giriş / Rampa"], ["merdiven", "Merdiven"], ["oda_kapisi", "Oda Kapısı"], ["priz_anahtar", "Priz / Elektrik Anahtarı"], ["tutamak", "Tutamak / Korkuluk"], ["tuvalet", "Tuvalet"], ["yuzme_havuzu", "Yüzme Havuzu"]] }
+            ];
+            const VEHICLE_VALUE_LABELS = {
+              fuelType: { benzin: "Benzin", dizel: "Dizel", lpg: "LPG", hibrit: "Hibrit", elektrik: "Elektrik" },
+              transmission: { manuel: "Manuel", otomatik: "Otomatik", "yarı-otomatik": "Yarı Otomatik" },
+              vehicleCondition: { ikinci_el: "İkinci El", sifir: "Sıfır" },
+              bodyType: { sedan: "Sedan", hatchback: "Hatchback", suv: "SUV", crossover: "Crossover", pickup: "Pickup", minivan: "Minivan", cabriolet: "Cabriolet", coupe: "Coupe" },
+              tractionType: { fwd: "Önden Çekiş", rwd: "Arkadan İtiş", awd: "AWD", "4wd": "4WD" },
+              plateNationality: { turkiye_tr: "Türkiye (TR) Plakalı", yabanci: "Yabancı Plakalı", plakasiz: "Plakasız" },
+              sellerType: { sahibinden: "Sahibinden", galeriden: "Galeriden", yetkili_bayiden: "Yetkili Bayiden" }
+            };
+            const PROPERTY_VALUE_LABELS = {
+              propertyType: { daire: "Daire", villa: "Villa", mustakil_ev: "Müstakil Ev", rezidans: "Rezidans", arsa: "Arsa", is_yeri: "İş Yeri" },
+              kitchenType: { acik_amerikan: "Açık (Amerikan)", kapali: "Kapalı", ankastre: "Ankastre" },
+              parkingType: { acik_otopark: "Açık Otopark", kapali_otopark: "Kapalı Otopark", acik_kapali_otopark: "Açık & Kapalı Otopark", yok: "Yok" },
+              usageStatus: { bos: "Boş", kiracili: "Kiracılı", mulk_sahibi: "Mülk Sahibi" },
+              energyCertificate: { var: "Var", yok: "Yok" },
+              deedStatus: { kat_mulkiyetli: "Kat Mülkiyetli", kat_irtifakli: "Kat İrtifaklı", hisseli_tapu: "Hisseli Tapu", arsa_tapulu: "Arsa Tapulu", mustakil_tapulu: "Müstakil Tapulu" },
+              sellerType: { sahibinden: "Sahibinden", emlak_ofisinden: "Emlak Ofisinden", insaat_firmasindan: "İnşaat Firmasından", bankadan: "Bankadan" }
+            };
+            const DAMAGE_STATUS_VALUES = new Set(DAMAGE_STATUS_OPTIONS.map((status) => status.value));
+
+            function getDamageStatusInfo(value) {
+              return DAMAGE_STATUS_OPTIONS.find((status) => status.value === value) || DAMAGE_STATUS_OPTIONS[0];
+            }
+
+            function normalizeDamageParts(parts) {
+              if (!parts || typeof parts !== "object") return null;
+              const normalized = {};
+              for (const part of DAMAGE_PARTS) {
+                if (!DAMAGE_STATUS_VALUES.has(parts[part.key])) return null;
+                normalized[part.key] = parts[part.key];
+              }
+              return normalized;
+            }
+
+            function formatVehicleChoice(field, value) {
+              const safeValue = value === undefined || value === null ? "" : String(value);
+              if (!safeValue) return "";
+              return VEHICLE_VALUE_LABELS[field]?.[safeValue] || safeValue;
+            }
+
+            function formatPropertyChoice(field, value) {
+              const safeValue = value === undefined || value === null ? "" : String(value);
+              if (!safeValue) return "";
+              return PROPERTY_VALUE_LABELS[field]?.[safeValue] || safeValue;
+            }
+
+            function yesNo(value) {
+              return value ? "Evet" : "Hayır";
+            }
+
+            function buildVehicleEquipmentHtml(details = {}) {
+              const groups = VEHICLE_EQUIPMENT_GROUPS.map((group) => {
+                const selected = new Set(Array.isArray(details[group.key]) ? details[group.key] : []);
+                const labels = group.items
+                  .filter(([value]) => selected.has(value))
+                  .map(([, label]) => label);
+                if (!labels.length) return "";
+
+                return `
+                  <div class="equipment-group-detail">
+                    <h4>${escapeHtml(group.title)}</h4>
+                    <div class="equipment-items">
+                      ${labels.map((label) => `<span class="equipment-item">${escapeHtml(label)}</span>`).join("")}
+                    </div>
+                  </div>
+                `;
+              }).filter(Boolean).join("");
+
+              return groups ? `<div class="equipment-section">${groups}</div>` : "";
+            }
+
+            function buildPropertyFeaturesHtml(details = {}) {
+              const groups = PROPERTY_FEATURE_GROUPS.map((group) => {
+                const selected = new Set(Array.isArray(details[group.key]) ? details[group.key] : []);
+                const labels = group.items
+                  .filter(([value]) => selected.has(value))
+                  .map(([, label]) => label);
+                if (!labels.length) return "";
+
+                return `
+                  <div class="equipment-group-detail">
+                    <h4>${escapeHtml(group.title)}</h4>
+                    <div class="equipment-items">
+                      ${labels.map((label) => `<span class="equipment-item">${escapeHtml(label)}</span>`).join("")}
+                    </div>
+                  </div>
+                `;
+              }).filter(Boolean).join("");
+
+              return groups ? `<div class="equipment-section">${groups}</div>` : "";
+            }
+
+            const DAMAGE_PART_SHAPES = {
+              frontBumper: `<rect __ATTRS__ x="88" y="28" width="124" height="34" rx="8"></rect>`,
+              frontHood: `<path __ATTRS__ d="M102 82 C118 70 182 70 198 82 L213 170 C186 158 114 158 87 170 Z"></path>`,
+              roof: `<path __ATTRS__ d="M88 174 C116 160 184 160 212 174 L205 350 C176 362 124 362 95 350 Z"></path>`,
+              frontRightMudguard: `<path __ATTRS__ d="M242 83 L216 95 C228 128 228 166 215 206 L248 215 C257 166 258 120 242 83 Z"></path>`,
+              frontRightDoor: `<path __ATTRS__ d="M248 222 L212 212 C204 250 204 280 210 312 L245 300 C248 272 250 245 248 222 Z"></path>`,
+              rearRightDoor: `<path __ATTRS__ d="M245 308 L210 320 C206 352 212 382 225 410 L254 398 C253 362 250 333 245 308 Z"></path>`,
+              rearRightMudguard: `<path __ATTRS__ d="M254 405 L225 418 C228 444 236 463 250 476 L266 468 L266 424 Z"></path>`,
+              frontLeftMudguard: `<path __ATTRS__ d="M58 83 L84 95 C72 128 72 166 85 206 L52 215 C43 166 42 120 58 83 Z"></path>`,
+              frontLeftDoor: `<path __ATTRS__ d="M52 222 L88 212 C96 250 96 280 90 312 L55 300 C52 272 50 245 52 222 Z"></path>`,
+              rearLeftDoor: `<path __ATTRS__ d="M55 308 L90 320 C94 352 88 382 75 410 L46 398 C47 362 50 333 55 308 Z"></path>`,
+              rearLeftMudguard: `<path __ATTRS__ d="M46 405 L75 418 C72 444 64 463 50 476 L34 468 L34 424 Z"></path>`,
+              rearHood: `<path __ATTRS__ d="M95 350 C124 362 176 362 205 350 L198 430 C178 442 122 442 102 430 Z"></path>`,
+              rearBumper: `<rect __ATTRS__ x="91" y="456" width="118" height="34" rx="8"></rect>`
+            };
+
+            function buildDamageCarSvg(parts) {
+              const partShapes = DAMAGE_PARTS.map((part) => {
+                const status = DAMAGE_STATUS_VALUES.has(parts[part.key]) ? parts[part.key] : "original";
+                const attrs = `class="damage-svg-part" data-status="${status}" aria-label="${escapeAttr(part.label)}"`;
+                return DAMAGE_PART_SHAPES[part.key].replace("__ATTRS__", attrs);
+              }).join("");
+
+              return `
+                <div class="damage-car-frame">
+                  <svg class="damage-car-svg" viewBox="0 0 300 520" aria-label="Araç parça durumları">
+                    <path class="damage-car-base" d="M83 82 C94 45 206 45 217 82 C250 124 263 198 252 468 C222 491 78 491 48 468 C37 198 50 124 83 82 Z"></path>
+                    <circle class="damage-wheel" cx="46" cy="153" r="27"></circle>
+                    <circle class="damage-wheel" cx="254" cy="153" r="27"></circle>
+                    <circle class="damage-wheel" cx="46" cy="382" r="27"></circle>
+                    <circle class="damage-wheel" cx="254" cy="382" r="27"></circle>
+                    <g>${partShapes}</g>
+                    <path class="damage-window" d="M97 176 C120 164 180 164 203 176 L194 234 C168 224 132 224 106 234 Z"></path>
+                    <path class="damage-window" d="M106 352 C132 363 168 363 194 352 L189 413 C165 424 135 424 111 413 Z"></path>
+                    <path class="damage-window" d="M68 232 L93 222 C98 251 98 277 92 302 L63 292 C62 270 63 250 68 232 Z"></path>
+                    <path class="damage-window" d="M232 232 L207 222 C202 251 202 277 208 302 L237 292 C238 270 237 250 232 232 Z"></path>
+                    <rect class="damage-light" x="100" y="38" width="38" height="12" rx="5"></rect>
+                    <rect class="damage-light" x="162" y="38" width="38" height="12" rx="5"></rect>
+                    <rect class="damage-light" x="103" y="467" width="30" height="12" rx="5"></rect>
+                    <rect class="damage-light" x="167" y="467" width="30" height="12" rx="5"></rect>
+                  </svg>
+                </div>
+              `;
+            }
+
+            function buildDamageReport(parts) {
+              const normalized = normalizeDamageParts(parts);
+              if (!normalized) return "";
+
+              const nonOriginalParts = DAMAGE_PARTS.filter((part) => normalized[part.key] !== "original");
+              const legend = DAMAGE_STATUS_OPTIONS.map((status) => `
+                <span class="damage-legend-item">
+                  <span class="damage-legend-dot" style="--damage-color:${status.color}"></span>${escapeHtml(status.label)}
+                </span>
+              `).join("");
+              const carParts = buildDamageCarSvg(normalized);
+              const summary = nonOriginalParts.length
+                ? `
+                  <div class="damage-info-title">Seçili Parçalar</div>
+                  <ul>
+                    ${nonOriginalParts.map((part) => `<li><strong>${escapeHtml(part.label)}</strong>: ${escapeHtml(getDamageStatusInfo(normalized[part.key]).label)}</li>`).join("")}
+                  </ul>
+                `
+                : `
+                  <div class="damage-info-title"><span class="damage-legend-dot" style="--damage-color:${DAMAGE_STATUS_OPTIONS[0].color}"></span>Orijinal</div>
+                  <p>Aracın tüm parçaları orijinaldir. Değişen ve boyalı parçası bulunmamaktadır.</p>
+                `;
+
+              return `
+                <div class="classified-pair custom-area vehicle-damage-report">
+                  <div class="damage-area">
+                    <div class="car-damage-info">${legend}</div>
+                    <div class="damage-report-body">
+                      <div class="car-parts detail-damage-car">${carParts}</div>
+                      <div class="car-damage-info-list damage-info-list">${summary}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
+
+            function getPathListingToken() {
+              const parts = window.location.pathname.split("/").filter(Boolean);
+              const last = parts[parts.length - 1] || "";
+              if (!last || last === "listing-detail" || last === "listing-detail.html") return "";
+              return decodeURIComponent(last.replace(/\.html$/i, ""));
+            }
+
+            function getCachedListing() {
+              const raw = sessionStorage.getItem("selectedListingData");
+              if (!raw) return null;
+              try {
+                return JSON.parse(decodeURIComponent(raw));
+              } catch (e) {
+                return null;
+              }
+            }
+
+            async function load() {
+              if (!slug && !id) {
+                id = sessionStorage.getItem("selectedListingId") || "";
+              }
+
+              if (!slug && !id) {
+                const pathToken = getPathListingToken();
+                if (pathToken) slug = pathToken;
+              }
+
+              if (!slug && !id) {
+                window.location.replace(_pagesPrefix + "listings.html");
+                return;
+              }
+
+              try {
+                let data;
+                const cachedListing = getCachedListing();
+                const cachedMatches =
+                  cachedListing &&
+                  ((!id || cachedListing._id === id || cachedListing.id === id) &&
+                    (!slug || cachedListing.slug === slug));
+
+      if (slug) {
+        try {
+          data = await apiRequest(`/listings/${slug}`);
+        } catch (e) {
+          if (id) {
+            try {
+              data = await apiRequest(`/listings/by-id/${id}`);
+            } catch (idError) {
+              if (cachedMatches) {
+                data = { listing: cachedListing, isFavorited: false };
+              } else {
+                throw idError;
+              }
+            }
+          } else if (cachedMatches) {
+            data = { listing: cachedListing, isFavorited: false };
+          } else {
+            throw e;
+          }
+        }
+      } else if (cachedMatches) {
+        try {
+          data = await apiRequest(`/listings/by-id/${id}`);
+        } catch (e) {
+          data = { listing: cachedListing, isFavorited: false };
+        }
+      } else {
+        data = await apiRequest(`/listings/by-id/${id}`);
+      }
+
+      const { listing, isFavorited } = data;
+                
+
+                listingId = listing._id;
+                isFav = isFavorited;
+                cacheListingForDetail(listing);
+
+                // Init chat after listing is loaded
+                window._currentListing = listing;
+
+                const safeCategory = listing.category === "property" ? "property" : (listing.category === "shopping" ? "shopping" : "vehicle");
+                const categoryText = safeCategory === "property" ? "Emlak" : (safeCategory === "shopping" ? "Alışveriş" : "Araç");
+                const titleText = String(listing.title || "");
+                const safeTitle = escapeHtml(titleText);
+                const safeTitleShort = escapeHtml(`${titleText.substring(0, 40)}${titleText.length > 40 ? "..." : ""}`);
+                const safeCity = escapeHtml(listing.city || "");
+                const safeDistrict = escapeHtml(listing.district || "");
+
+                // Breadcrumb
+                document.getElementById("breadcrumb").innerHTML = `
+                      <a href="/">Ana Sayfa</a> ›
+                      <a href="/pages/listings.html?category=${safeCategory}">${categoryText}</a> ›
+                      <a href="/pages/listings.html?city=${encodeURIComponent(listing.city || "")}">${safeCity}</a> ›
+                      <span>${safeTitleShort}</span>`;
+
+                document.title = `${listing.title} | İlanUp`;
+                
+                const metaDesc = document.querySelector('meta[name="description"]');
+                if (metaDesc && listing.description) {
+                  const plainText = listing.description.replace(/<[^>]+>/g, '');
+                  metaDesc.setAttribute("content", plainText.substring(0, 150) + (plainText.length > 150 ? '...' : ''));
+                }
+
+                // Gallery
+                const images = (listing.images || []).map(imageUrl).filter(Boolean);
+                const mainImg = images.length
+                  ? `<img id="mainImg" src="${escapeAttr(images[0])}" alt="${escapeAttr(titleText)}" onerror="this.outerHTML='<div style=&quot;display:flex;align-items:center;justify-content:center;height:100%;font-size:18px;color:var(--text3)&quot;>Gorsel yok</div>'"/>`
+                  : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:48px">${safeCategory === "property" ? "Ev" : (safeCategory === "shopping" ? "🛍️" : "Arac")}</div>`;
+                const thumbs =
+                  images.length > 1
+                    ? `<div class="gallery-thumbs">${images
+                        .map(
+                          (img, i) => `
+                          <div class="gallery-thumb ${i === 0 ? "active" : ""}" data-src="${escapeAttr(img)}" onclick="setImgFromThumb(this)">
+                            <img src="${escapeAttr(img)}" alt="" onerror="this.closest('.gallery-thumb')?.remove()"/>
+                          </div>`,
+                        )
+                        .join("")}</div>`
+                    : "";
+
+                // Details
+                const isVehicle = listing.category === "vehicle";
+                const isProp = listing.category === "property";
+                const isShopping = listing.category === "shopping";
+                const vd = listing.vehicleDetails || {};
+                const pd = listing.propertyDetails || {};
+                const sd = listing.shoppingDetails || {};
+                const listingPublicId = listing.listingNo || listing.classifiedId || String(listing._id || listing.id || "").slice(-10).toUpperCase();
+                const listingDateText = listing.createdAt
+                  ? new Date(listing.createdAt).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" })
+                  : "-";
+                const listingTypeText = listing.listingType === "rent" ? "Kiralık" : "Satılık";
+                const propertyTypeLabel = formatPropertyChoice("propertyType", pd.propertyType) || "Daire";
+
+                const metaItems = isVehicle
+                  ? [
+                      { label: "İlan No", value: listingPublicId || "-" },
+                      { label: "İlan Tarihi", value: listingDateText },
+                      { label: "Marka", value: vd.brand || "-" },
+                      { label: "Seri", value: vd.series || "-" },
+                      { label: "Model", value: vd.model || "-" },
+                      { label: "Yıl", value: vd.year || "-" },
+                      { label: "Yakıt Tipi", value: formatVehicleChoice("fuelType", vd.fuelType) || "-" },
+                      { label: "Vites", value: formatVehicleChoice("transmission", vd.transmission) || "-" },
+                      { label: "Araç Durumu", value: formatVehicleChoice("vehicleCondition", vd.vehicleCondition) || "-" },
+                      {
+                        label: "KM",
+                        value: vd.km ? vd.km.toLocaleString("tr-TR") + " km" : "-",
+                      },
+                      { label: "Kasa Tipi", value: formatVehicleChoice("bodyType", vd.bodyType) || "-" },
+                      { label: "Motor Gücü", value: vd.engineHP ? `${vd.engineHP} hp` : "-" },
+                      { label: "Motor Hacmi", value: vd.engineCC ? `${vd.engineCC} cc` : "-" },
+                      { label: "Çekiş", value: formatVehicleChoice("tractionType", vd.tractionType || vd.drivetrain) || "-" },
+                      { label: "Renk", value: vd.color || "-" },
+                      { label: "Garanti", value: yesNo(!!vd.warranty) },
+                      { label: "Ağır Hasar Kayıtlı", value: yesNo(!!vd.heavyDamageRegistered) },
+                      { label: "Plaka / Uyruk", value: formatVehicleChoice("plateNationality", vd.plateNationality) || "-" },
+                      { label: "Kimden", value: formatVehicleChoice("sellerType", vd.sellerType) || "-" },
+                      { label: "Takas", value: yesNo(!!vd.isTradeIn) },
+                    ]
+                  : isShopping
+                  ? [
+                      { label: "İlan No", value: listingPublicId || "-" },
+                      { label: "İlan Tarihi", value: listingDateText },
+                      { label: "Kategori", value: sd.shoppingCategory ? sd.shoppingCategory.charAt(0).toUpperCase() + sd.shoppingCategory.slice(1).replace('_', ' ') : "-" },
+                      { label: "Durum", value: sd.condition === "sifir" ? "Sıfır" : sd.condition === "ikinci_el" ? "İkinci El" : sd.condition === "yenilenmis" ? "Yenilenmiş" : sd.condition === "kusurlu" ? "Kusurlu" : "-" },
+                      { label: "Marka", value: sd.brand || "-" },
+                      { label: "Model", value: sd.model || "-" },
+                      { label: "Garanti", value: yesNo(!!sd.warranty) },
+                      { label: "Kargo", value: sd.shipping === "alici_oder" ? "Alıcı Öder" : sd.shipping === "satici_oder" ? "Satıcı Öder (Ücretsiz)" : sd.shipping === "elden_teslim" ? "Elden Teslim" : "-" },
+                      { label: "Takasa Uygun", value: yesNo(!!sd.isTradeIn) }
+                    ]
+                  : [
+                      { label: "İlan No", value: listingPublicId || "-" },
+                      { label: "İlan Tarihi", value: listingDateText },
+                      { label: "Emlak Tipi", value: `${listingTypeText} ${propertyTypeLabel}` },
+                      {
+                         label: "Brüt m²",
+                         value: pd.grossArea ? pd.grossArea + " m²" : "-",
+                       },
+                       {
+                         label: "Net m²",
+                         value: pd.netArea ? pd.netArea + " m²" : "-",
+                       },
+                      { label: "Oda Sayısı", value: pd.roomCount || "-" },
+                      { label: "Bina Yaşı", value: pd.buildingAge || "-" },
+                      { label: "Bulunduğu Kat", value: pd.floor || "-" },
+                      { label: "Kat Sayısı", value: pd.totalFloors ? String(pd.totalFloors) : "-" },
+                      { label: "Isıtma", value: pd.heatingType || "-" },
+                      { label: "Banyo Sayısı", value: pd.bathroomCount || "-" },
+                      { label: "Mutfak", value: formatPropertyChoice("kitchenType", pd.kitchenType) || "-" },
+                      { label: "Balkon", value: yesNo(!!pd.balcony) },
+                      { label: "Asansör", value: yesNo(!!pd.elevator) },
+                      { label: "Otopark", value: formatPropertyChoice("parkingType", pd.parkingType) || (pd.garage ? "Var" : "Yok") },
+                      { label: "Eşyalı", value: yesNo(!!pd.furnished) },
+                      { label: "Kullanım Durumu", value: formatPropertyChoice("usageStatus", pd.usageStatus) || "-" },
+                      { label: "Site İçerisinde", value: yesNo(!!pd.withinSite) },
+                      { label: "Site Adı", value: pd.siteName || "-" },
+                      { label: "Aidat (TL)", value: pd.dues ? `${Number(pd.dues).toLocaleString("tr-TR")} TL` : "Belirtilmemiş" },
+                      { label: "Krediye Uygun", value: yesNo(!!pd.creditEligible) },
+                      { label: "Enerji Kimlik Belgesi", value: formatPropertyChoice("energyCertificate", pd.energyCertificate) || "Belirtilmemiş" },
+                      { label: "Tapu Durumu", value: formatPropertyChoice("deedStatus", pd.deedStatus || pd.deed) || "-" },
+                      { label: "Kimden", value: formatPropertyChoice("sellerType", pd.sellerType) || "-" },
+                      { label: "Takas", value: yesNo(!!pd.exchangeAccepted) },
+                    ];
+
+                const features = [];
+                if (isProp) {
+                  if (pd.furnished) features.push("Eşyalı");
+                  if (pd.elevator) features.push("Asansör");
+                  if (pd.balcony) features.push("Balkon");
+                  if (pd.garage) features.push("Garaj");
+                  if (pd.garden) features.push("Bahçe");
+                  if (pd.pool) features.push("Havuz");
+                  if (pd.securitySystem) features.push("Güvenlik");
+                }
+                if (isVehicle) {
+                  if (vd.hasAccident === false) features.push("Hasarsız");
+                  if (vd.hasPaint === false) features.push("Boyasız");
+                  if (vd.isTradeIn) features.push("Takas Kabul");
+                }
+
+                const damageReportHtml = isVehicle ? buildDamageReport(vd.damageParts) : "";
+                const vehicleEquipmentHtml = isVehicle ? buildVehicleEquipmentHtml(vd) : "";
+                const propertyFeaturesHtml = isProp ? buildPropertyFeaturesHtml(pd) : "";
+                const seller = listing.owner || {};
+                const sellerName = seller.name || listing.contactName || "İlan sahibi";
+                const safeSellerName = escapeHtml(sellerName);
+                const contactPhone = String(listing.contactPhone || seller.phone || "").replace(/[^\d+()\-\s]/g, "").trim().slice(0, 32);
+                const encodedContactPhone = encodeURIComponent(contactPhone);
+                const locationText = [listing.city, listing.district, listing.neighborhood].filter(Boolean).join(" / ");
+                const safeLocationText = escapeHtml(locationText);
+                const phoneButtonText = contactPhone ? "Telefonu Göster" : "Telefon yok";
+                const phoneButtonAttr = contactPhone ? "" : "disabled";
+                const sellerSince = seller.createdAt ? new Date(seller.createdAt).toLocaleDateString("tr-TR", { year: "numeric", month: "long" }) : "-";
+                const sellerListingCount = Number(seller.listingCount || 0);
+                const safeDescription = escapeHtml(listing.description || "");
+                const viewCount = Number(listing.viewCount || 0).toLocaleString("tr-TR");
+
+                const currentUser = getUser();
+                const ownerSource = listing.owner && typeof listing.owner === "object" ? listing.owner : {};
+                const ownerId = ownerSource._id || ownerSource.id || listing.ownerId || listing.owner;
+                const currentUserId = currentUser?.id || currentUser?._id;
+                const isOwner = ownerId && currentUserId && String(ownerId) === String(currentUserId);
+                const safeEditId = encodeURIComponent(listing._id || listing.id || "");
+
+                const editButtonHtml = isOwner && safeEditId ? `
+                  <a href="./edit-listing.html?id=${safeEditId}" onclick="sessionStorage.setItem('selectedListingId', '${safeEditId}')" class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:14px;margin-bottom:10px;text-decoration:none">
+                    ✏️ İlanı Düzenle
+                  </a>
+                ` : "";
+
+                document.getElementById("detailLayout").innerHTML = `
+                      <div class="left-column">
+                        <div class="gallery mobile-order-1">
+                          <div class="gallery-main">${mainImg}</div>
+                          ${thumbs}
+                        </div>
+
+                        <div class="desc-section mobile-order-3">
+                          <div class="section-label">İlan Bilgileri</div>
+                          <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+                            <span class="chip">${safeLocationText}</span>
+                            <span class="chip">${listingTypeText}</span>
+                            <span class="chip">${categoryText}</span>
+                            <span class="chip">${viewCount} görüntülenme</span>
+                            <span class="chip">${timeAgo(listing.createdAt)}</span>
+                          </div>
+
+                          <div class="detail-meta-grid">
+                            ${metaItems
+                              .filter((m) => m.value !== "-")
+                              .map(
+                                (m) => `
+                              <div class="meta-item">
+                                <div class="meta-label">${escapeHtml(m.label)}</div>
+                                <div class="meta-value">${escapeHtml(m.value)}</div>
+                              </div>`,
+                              )
+                              .join("")}
+                          </div>
+
+                          ${
+                            features.length
+                              ? `
+                            <div class="section-label">${isProp && propertyFeaturesHtml ? "Öne Çıkanlar" : "Özellikler"}</div>
+                            <div class="features-list">${features.map((f) => `<span class="feature-tag">${escapeHtml(f)}</span>`).join("")}</div>
+                          `
+                              : ""
+                          }
+                          ${damageReportHtml ? `<div class="section-label" style="margin-top:22px">Boyalı veya Değişen Parça</div>${damageReportHtml}` : ""}
+                          ${vehicleEquipmentHtml ? `<div class="section-label" style="margin-top:22px">Donanım</div>${vehicleEquipmentHtml}` : ""}
+                          ${propertyFeaturesHtml ? `<div class="section-label" style="margin-top:22px">Özellikler</div>${propertyFeaturesHtml}` : ""}
+                        </div>
+
+                        <div class="desc-section mobile-order-4">
+                          <div class="section-label">Açıklama</div>
+                          <p style="color:var(--text2);line-height:1.7;white-space:pre-wrap;font-size:15px">${safeDescription}</p>
+                        </div>
+                      </div>
+
+                      <div class="right-column">
+                        <div class="contact-card mobile-order-2">
+                          <div class="detail-price">${formatPrice(convertPrice(listing.price, listing.currency || "TRY", regionCurrency), regionCurrency)}</div>
+                          <div class="detail-title">${safeTitle}</div>
+                          <div class="detail-location">${safeCity} / ${safeDistrict}</div>
+                          <div class="divider"></div>
+                          <div class="seller-info">
+                            <div class="seller-avatar">👤</div>
+                            <div>
+                              <div class="seller-name">${safeSellerName}</div>
+                              <div class="seller-since">Üye: ${sellerSince}</div>
+                              ${sellerListingCount ? `<div style="font-size:12px;color:var(--text3)">${sellerListingCount} aktif ilan</div>` : ""}
+                            </div>
+                          </div>
+
+                          <button class="phone-btn" id="phoneBtn" data-phone="${escapeAttr(encodedContactPhone)}" onclick="revealPhoneFromButton(this)" ${phoneButtonAttr}>
+                            <span>☎</span>
+                            <span id="phoneText">${phoneButtonText}</span>
+                          </button>
+
+                          <button class="msg-btn" onclick="openQuickMessage()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;background:rgba(0,232,122,.1);color:var(--accent);font-size:15px;font-weight:700;border:1px solid rgba(0,232,122,.25);cursor:pointer;transition:all .2s;margin-bottom:12px" onmouseover="this.style.background='rgba(0,232,122,.18)'" onmouseout="this.style.background='rgba(0,232,122,.1)'">
+                            💬 ${t("chat_with_seller")}
+                          </button>
+
+                          <button class="fav-btn ${isFav ? "active" : ""}" id="favBtn" onclick="toggleFav()">
+                            ${isFav ? "❤️ Favorilerden Çıkar" : "🤍 Favorilere Ekle"}
+                          </button>
+
+                          ${editButtonHtml}
+
+                          <div class="divider" style="margin:16px 0"></div>
+                          <div style="font-size:12px;color:var(--text3);text-align:center;margin-bottom:12px">
+                            Ödeme yapmadan önce ürünü bizzat görün
+                          </div>
+                          <button class="report-btn" onclick="openReport()">🚩 Bu ilanı şikayet et</button>
+                        </div>
+
+                        <!-- gelistirme.txt §2.2: Harita Entegrasyonu (Sağ sütun) -->
+                        <div class="desc-section mobile-order-5" style="margin-top:24px; position: sticky; top: calc(88px + 460px); padding: 24px; border-radius: 24px;">
+                          <div class="section-label">İlan Konumu</div>
+                          <div style="font-weight:600;margin-bottom:16px;color:var(--text); font-size:15px;">📍 ${safeLocationText}</div>
+                          <div id="map" style="width: 100%; height: 260px; border-radius: 16px; border: 1px solid var(--border); z-index: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05)"></div>
+                          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(safeLocationText)}" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:12px;background:var(--bg3);color:var(--text);font-size:14px;font-weight:600;border:1px solid var(--border2);margin-top:12px;text-decoration:none;transition:all .2s" onmouseover="this.style.background='#1e2533'" onmouseout="this.style.background='var(--bg3)'">
+                            🗺️ Yol Tarifi Al
+                          </a>
+                        </div>
+                      </div>
+                    `;
+              } catch (e) {
+                document.getElementById("detailLayout").innerHTML =
+                  `<div class="empty-state" style="grid-column:1/-1"><div class="icon">!</div><h3>İlan Bulunamadı</h3><p>İlan kaldırılmış ya da onaylanmamış olabilir.</p></div>`;
+              }
+              
+              // Harita Başlatma (gelistirme.txt §2.2)
+              if (document.getElementById("map")) {
+                const listing = window._currentListing;
+                if (listing && (listing.city || listing.district)) {
+                  const map = L.map('map').setView([39.92077, 32.85411], 5); // Default: Turkey
+                  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                  }).addTo(map);
+                  
+                  // Geocode city/district via Nominatim
+                  const query = `${listing.district ? listing.district + ', ' : ''}${listing.city}, Turkey`;
+                  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                      if (data && data.length > 0) {
+                        const lat = parseFloat(data[0].lat);
+                        const lon = parseFloat(data[0].lon);
+                        map.setView([lat, lon], 12);
+                        L.circle([lat, lon], {
+                          color: '#00e87a',
+                          fillColor: '#00e87a',
+                          fillOpacity: 0.3,
+                          radius: 2000
+                        }).addTo(map).bindPopup("İlan Konumu (Yaklaşık)");
+                      }
+                    }).catch(console.error);
+                } else {
+                  document.getElementById("map").parentElement.style.display = "none";
+                }
+              }
+
+            }
+
+            window.setImg = function (src, el) {
+              const safeSrc = imageUrl(src) || "";
+              if (!safeSrc) return;
+              document.getElementById("mainImg").src = safeSrc;
+              document
+                .querySelectorAll(".gallery-thumb")
+                .forEach((t) => t.classList.remove("active"));
+              el.classList.add("active");
+            };
+
+            window.setImgFromThumb = function (el) {
+              window.setImg(el.dataset.src || "", el);
+            };
+
+            window.revealPhoneFromButton = function (button) {
+              revealPhone(decodeURIComponent(button.dataset.phone || ""));
+            };
+
+            window.revealPhone = function (phone) {
+              if (!phone) {
+                showToast("Bu ilan için telefon numarası yok", "error");
+                return;
+              }
+              if (!phoneRevealed) {
+                document.getElementById("phoneText").textContent = phone;
+                phoneRevealed = true;
+              } else {
+                window.location.href = `tel:${phone}`;
+              }
+            };
+
+            window.toggleFav = async function () {
+              if (!isLoggedIn()) {
+                showToast("Favoriye eklemek için giriş yap", "error");
+                window.location.href = "./login.html";
+                return;
+              }
+              try {
+                const res = await apiRequest(`/listings/${listingId}/favorite`, {
+                  method: "POST",
+                });
+                isFav = res.isFavorited;
+                document.getElementById("favBtn").className =
+                  `fav-btn ${isFav ? "active" : ""}`;
+                document.getElementById("favBtn").innerHTML = isFav
+                  ? "Favorilerden Çıkar"
+                  : "Favorilere Ekle";
+                showToast(res.message, "success");
+              } catch (e) {
+                showToast(e.message, "error");
+              }
+            };
+
+            window.openReport = function () {
+              document.getElementById("reportModal").classList.remove("hidden");
+            };
+            window.closeReport = function () {
+              document.getElementById("reportModal").classList.add("hidden");
+            };
+
+            window.submitReport = async function () {
+              try {
+                await apiRequest("/reports", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    listingId,
+                    reason: document.getElementById("reportReason").value,
+                    description: document.getElementById("reportDesc").value,
+                  }),
+                });
+                showToast("Şikayetiniz iletildi", "success");
+                closeReport();
+              } catch (e) {
+                showToast(e.message, "error");
+              }
+            };
+
+            load();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>İlanlar – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <meta name="description" content="Türkiye genelinde binlerce emlak ve araç ilanını filtrele, karşılaştır ve bul."/>
+  <meta name="robots" content="index, follow"/>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .page-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; padding: 36px 0 60px; align-items: start; }
+    .filter-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 18px; padding: 22px; position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow: auto; }
+    .filter-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .filter-summary { font-size: 12px; color: var(--accent); margin: -6px 0 16px; min-height: 18px; }
+    .filter-section { margin-bottom: 18px; }
+    .filter-section-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .filter-tabs { display: flex; gap: 6px; }
+    .filter-tab { flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: 'DM Sans', sans-serif; text-align: center; }
+    .filter-tab.active { background: var(--accent); color: #020f06; border-color: var(--accent); }
+    .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .filter-group { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 18px; }
+    .filter-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .filter-group-title { font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: .3px; text-transform: uppercase; }
+    .filter-group-note { font-size: 12px; color: var(--text3); }
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .filter-grid .filter-section { margin-bottom: 0; }
+    .filter-wide { grid-column: 1 / -1; }
+    .filter-check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .filter-check { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 10px; color: var(--text2); font-size: 13px; cursor: pointer; }
+    .filter-check input { width: 16px; height: 16px; accent-color: var(--accent); flex: 0 0 auto; }
+    .category-filter-hint { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 12px; color: var(--text3); font-size: 13px; line-height: 1.45; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+    .results-count { font-size: 14px; color: var(--text3); }
+    .results-count strong { color: var(--text); font-weight: 600; }
+    .sort-select { background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px; padding: 9px 14px; color: var(--text); font-size: 14px; cursor: pointer; outline: none; font-family: 'DM Sans', sans-serif; }
+    .search-input-wrap { position: relative; margin-bottom: 20px; }
+    .search-input-wrap input { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 13px 16px 13px 44px; width: 100%; color: var(--text); font-size: 15px; transition: border-color .15s; outline: none; font-family: 'DM Sans', sans-serif; }
+    .search-input-wrap input:focus { border-color: var(--accent); }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text3); }
+    .vehicle-extra, .property-extra { display: none; }
+    .vehicle-extra.show, .property-extra.show { display: block; }
+    .active-filters-bar:empty { display: none; }
+    .mobile-filter-open,
+    .filter-close,
+    .filter-backdrop { display: none; }
+    @media (max-width: 860px) {
+      .page-layout { grid-template-columns: 1fr; gap: 12px; padding: 14px 0 44px; }
+      .mobile-filter-open {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        margin-bottom: 2px;
+        position: sticky;
+        top: 66px;
+        z-index: 80;
+        box-shadow: 0 10px 28px rgba(0,0,0,.24);
+      }
+      .mobile-filter-open span {
+        font-size: 12px;
+        color: rgba(2, 15, 6, .72);
+        font-weight: 700;
+      }
+      .filter-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg3);
+        color: var(--text);
+        font-size: 20px;
+        cursor: pointer;
+      }
+      .filter-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 290;
+        display: block;
+        background: rgba(0, 0, 0, .58);
+        backdrop-filter: blur(3px);
+      }
+      .filter-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        z-index: 300;
+        max-height: min(88dvh, 740px);
+        padding: 10px 12px calc(76px + env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+        overflow-y: auto;
+        transform: translateY(105%);
+        transition: transform .22s ease;
+        box-shadow: 0 -18px 50px rgba(0,0,0,.42);
+      }
+      body.filter-drawer-open { overflow: hidden; }
+      body.filter-drawer-open .filter-panel { transform: translateY(0); }
+      .filter-title {
+        position: sticky;
+        top: -10px;
+        z-index: 2;
+        background: var(--bg2);
+        padding: 8px 0 10px;
+        margin-bottom: 8px;
+      }
+      .filter-panel > .btn-full {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        box-shadow: 0 -12px 22px rgba(13,15,22,.65);
+      }
+      .filter-section { margin-bottom: 12px; }
+      .filter-section-label { font-size: 10px; margin-bottom: 6px; letter-spacing: .7px; }
+      .filter-grid { gap: 8px; }
+      .filter-check-grid { gap: 7px; }
+      .filter-check { min-height: 38px; padding: 7px; font-size: 12px; }
+      .search-input-wrap { margin-bottom: 12px; }
+      .results-header { margin-bottom: 12px; }
+      .results-header { align-items: stretch; }
+      .results-header > div { width: 100%; }
+      .results-header .sort-select,
+      .results-header .view-toggle { flex: 1; }
+      .sort-select { min-width: 0; }
+    }
+    @media (max-width: 420px) {
+      .filter-grid, .filter-check-grid, .price-row { grid-template-columns: 1fr 1fr; }
+      .filter-tab { min-height: 38px; font-size: 12px; }
+      .filter-title { align-items: flex-start; }
+      .filter-title .btn { flex: 0 0 auto; }
+      .results-header > div:last-child { flex-direction: column; align-items: stretch !important; }
+      .view-toggle { width: 100%; }
+      .view-toggle-btn { flex: 1; }
+    }
+    @media (max-width: 340px) {
+      .filter-grid, .filter-check-grid, .price-row { grid-template-columns: 1fr; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+    <div class="page-layout">
+      <button class="btn btn-primary mobile-filter-open" type="button" onclick="openMobileFilters()">
+        Filtrele <span id="mobileFilterCount">Filtre yok</span>
+      </button>
+      <div class="filter-backdrop hidden" id="filterBackdrop" onclick="closeMobileFilters()"></div>
+      <!-- FILTER PANEL -->
+      <aside class="filter-panel">
+        <div class="filter-title">
+          <span data-i18n="filter">🔍 Filtrele</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button onclick="clearFilters()" class="btn btn-sm btn-outline" data-i18n="clear_filters">Temizle</button>
+            <button class="filter-close" type="button" onclick="closeMobileFilters()" aria-label="Filtreyi kapat">&times;</button>
+          </div>
+        </div>
+        <div class="filter-summary" id="filterSummary">Filtre yok</div>
+
+        <div class="filter-section">
+          <div class="filter-section-label" data-i18n="category">Kategori</div>
+          <div class="filter-tabs">
+            <button class="filter-tab" id="tabAll" onclick="setCategory('')" data-i18n="all">Tümü</button>
+            <button class="filter-tab" id="tabProp" onclick="setCategory('property')">🏠 <span data-i18n="property">Emlak</span></button>
+            <button class="filter-tab" id="tabVeh" onclick="setCategory('vehicle')">🚗 <span data-i18n="vehicle">Araç</span></button>
+            <button class="filter-tab" id="tabShopping" onclick="setCategory('shopping')">🛍️ <span>Alışveriş</span></button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label" data-i18n="listing_type">İlan Türü</div>
+          <div class="filter-tabs">
+            <button class="filter-tab" id="typeAll" onclick="setType('')" data-i18n="all">Tümü</button>
+            <button class="filter-tab" id="typeSale" onclick="setType('sale')" data-i18n="for_sale">Satılık</button>
+            <button class="filter-tab" id="typeRent" onclick="setType('rent')" data-i18n="for_rent">Kiralık</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">Ulke</div>
+          <input class="form-input" id="countryFilterSearch" placeholder="Ulke ara..." oninput="filterCountryOptions(this.value)" style="margin-bottom:8px"/>
+          <select class="form-select" id="regionFilter" onchange="changeRegionFilter()"></select>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label" data-i18n="city">Şehir</div>
+          <select class="form-select" id="cityFilter" onchange="applyFilters()">
+            <option value="" data-i18n="all_regions">Tüm Bölgeler</option>
+          </select>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">İlçe</div>
+          <input class="form-input" id="districtFilter" placeholder="Kadıköy, Mitte..." oninput="debouncedFilter()"/>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label" data-i18n="min_price">Fiyat Aralığı</div>
+          <div class="price-row">
+            <input class="form-input" id="minPrice" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+            <input class="form-input" id="maxPrice" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+          </div>
+        </div>
+
+        <!-- Durum filtresi (genel) -->
+        <div class="filter-section">
+          <div class="filter-section-label" data-i18n="condition">Durum</div>
+          <select class="form-select" id="conditionFilter" onchange="applyFilters()">
+            <option value="" data-i18n="all">Tümü</option>
+            <option value="new" data-i18n="new">Sıfır</option>
+            <option value="used" data-i18n="used">İkinci El</option>
+          </select>
+        </div>
+        <label class="filter-check filter-wide" for="negotiableFilter">
+          <input type="checkbox" id="negotiableFilter" onchange="applyFilters()"/>
+          <span data-i18n="negotiable">Pazarlıklı</span>
+        </label>
+
+        <div class="category-filter-hint" id="categoryFilterHint">
+          Kategori seçince ilgili detay filtreleri burada açılır.
+        </div>
+
+        <!-- Alışveriş Filtreleri -->
+        <div id="shoppingExtra" class="shopping-extra filter-group" style="display:none">
+          <div class="filter-group-head">
+            <div>
+              <div class="filter-group-title">Alışveriş detayları</div>
+              <div class="filter-group-note">Kategori, marka ve durum</div>
+            </div>
+          </div>
+          <div class="filter-grid">
+            <div class="filter-section">
+              <div class="filter-section-label">Kategori</div>
+              <select class="form-select" id="shoppingCategoryFilter" onchange="applyFilters()">
+                <option value="">Tümü</option>
+                <option value="elektronik">Elektronik</option>
+                <option value="beyaz_esya">Beyaz Eşya</option>
+                <option value="bilgisayar">Bilgisayar / Tablet</option>
+                <option value="cep_telefonu">Cep Telefonu</option>
+                <option value="giyim">Giyim & Ayakkabı</option>
+                <option value="mobilya">Mobilya & Dekorasyon</option>
+                <option value="spor">Spor & Outdoor</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Marka</div>
+              <input class="form-input" id="shoppingBrandFilter" placeholder="Apple, Beko..." oninput="debouncedFilter()"/>
+            </div>
+          </div>
+          <div class="filter-check-grid" style="margin-top:10px">
+            <label class="filter-check"><input type="checkbox" id="shoppingWarrantyFilter" onchange="applyFilters()"/> Garanti Var</label>
+            <label class="filter-check"><input type="checkbox" id="shoppingTradeInFilter" onchange="applyFilters()"/> Takasa Açık</label>
+          </div>
+        </div>
+
+        <!-- Araç Filtreleri -->
+        <div id="vehicleExtra" class="vehicle-extra filter-group">
+          <div class="filter-group-head">
+            <div>
+              <div class="filter-group-title">Araç detayları</div>
+              <div class="filter-group-note">Marka, teknik bilgiler ve geçmiş durumu</div>
+            </div>
+          </div>
+          <div class="filter-grid">
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="brand">Marka</div>
+              <select class="form-select" id="brandFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all_brands">Tüm Markalar</option>
+                <option>Toyota</option><option>Volkswagen</option><option>Ford</option>
+                <option>Renault</option><option>BMW</option><option>Mercedes-Benz</option>
+                <option>Audi</option><option>Hyundai</option><option>Kia</option>
+                <option>Peugeot</option><option>Fiat</option><option>Honda</option>
+                <option>Nissan</option><option>Dacia</option><option>Opel</option>
+                <option>Chevrolet</option><option>Tesla</option><option>Volvo</option>
+                <option>Skoda</option><option>Mazda</option><option>Citroen</option>
+                <option>Porsche</option><option>Lexus</option><option>Jeep</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Model</div>
+              <input class="form-input" id="modelFilter" placeholder="Corolla, F30..." oninput="debouncedFilter()"/>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Plaka ili</div>
+              <input class="form-input" id="plateCityFilter" placeholder="Istanbul, Berlin..." oninput="debouncedFilter()"/>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="fuel_type">Yakıt Türü</div>
+              <select class="form-select" id="fuelFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="benzin" data-i18n="gasoline">Benzin</option>
+                <option value="dizel" data-i18n="diesel">Dizel</option>
+                <option value="lpg">LPG</option>
+                <option value="hibrit" data-i18n="hybrid">Hibrit</option>
+                <option value="elektrik" data-i18n="electric">Elektrik</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="transmission">Vites</div>
+              <select class="form-select" id="transFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="manuel" data-i18n="manual">Manuel</option>
+                <option value="otomatik" data-i18n="automatic">Otomatik</option>
+                <option value="yarı-otomatik" data-i18n="semi_auto">Yarı Otomatik</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="color">Renk</div>
+              <select class="form-select" id="colorFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="siyah">Siyah</option><option value="beyaz">Beyaz</option>
+                <option value="gri">Gri</option><option value="gümüş">Gümüş</option>
+                <option value="kırmızı">Kırmızı</option><option value="mavi">Mavi</option>
+                <option value="yeşil">Yeşil</option><option value="sarı">Sarı</option>
+                <option value="kahverengi">Kahverengi</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="body_type">Kasa Tipi</div>
+              <select class="form-select" id="bodyTypeFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="sedan">Sedan</option><option value="hatchback">Hatchback</option>
+                <option value="suv">SUV</option><option value="coupe">Coupe</option>
+                <option value="cabriolet">Cabriolet</option><option value="minivan">Minivan</option>
+                <option value="pickup">Pickup</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="drivetrain">Çekiş</div>
+              <select class="form-select" id="drivetrainFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="fwd">Önden Çekiş</option><option value="rwd">Arkadan İtiş</option>
+                <option value="awd">AWD</option><option value="4wd">4WD</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="seat_count">Koltuk</div>
+              <select class="form-select" id="seatCountFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="2">2</option><option value="4">4</option>
+                <option value="5">5</option><option value="7">7</option><option value="8">8+</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="min_year">Yıl Aralığı</div>
+              <div class="price-row">
+                <input class="form-input" id="minYear" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxYear" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">KM Aralığı</div>
+              <div class="price-row">
+                <input class="form-input" id="minKm" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxKm" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Motor Gücü</div>
+              <div class="price-row">
+                <input class="form-input" id="minHP" placeholder="Min HP" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxHP" placeholder="Max HP" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Motor Hacmi</div>
+              <div class="price-row">
+                <input class="form-input" id="minCC" placeholder="Min CC" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxCC" placeholder="Max CC" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+          </div>
+          <div class="filter-check-grid" style="margin-top:12px">
+            <label class="filter-check" for="warrantyFilter">
+              <input type="checkbox" id="warrantyFilter" onchange="applyFilters()"/>
+              <span data-i18n="warranty_yes">Garantili</span>
+            </label>
+            <label class="filter-check" for="noAccidentFilter">
+              <input type="checkbox" id="noAccidentFilter" onchange="applyFilters()"/>
+              <span data-i18n="no_accident">Kazasız</span>
+            </label>
+            <label class="filter-check" for="noPaintFilter">
+              <input type="checkbox" id="noPaintFilter" onchange="applyFilters()"/>
+              <span>Boyasız</span>
+            </label>
+            <label class="filter-check" for="tradeInFilter">
+              <input type="checkbox" id="tradeInFilter" onchange="applyFilters()"/>
+              <span data-i18n="trade_in">Takas</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Emlak Filtreleri -->
+        <div id="propertyExtra" class="property-extra filter-group">
+          <div class="filter-group-head">
+            <div>
+              <div class="filter-group-title">Emlak detayları</div>
+              <div class="filter-group-note">Alan, kat, tapu ve site özellikleri</div>
+            </div>
+          </div>
+          <div class="filter-grid">
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="property_type">Emlak Tipi</div>
+              <select class="form-select" id="propertyTypeFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="daire">Daire</option><option value="villa">Villa</option>
+                <option value="arsa">Arsa</option><option value="isyeri">İşyeri</option>
+                <option value="residence">Rezidans</option><option value="müstakil">Müstakil</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="room_count">Oda Sayısı</div>
+              <select class="form-select" id="roomFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="1+0">Stüdyo</option><option value="1+1">1+1</option>
+                <option value="2+1">2+1</option><option value="3+1">3+1</option>
+                <option value="4+1">4+1</option><option value="5+1">5+1+</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="min_area">Net m²</div>
+              <div class="price-row">
+                <input class="form-input" id="minArea" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxArea" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Brüt m²</div>
+              <div class="price-row">
+                <input class="form-input" id="minGrossArea" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxGrossArea" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="heating_type">Isıtma</div>
+              <select class="form-select" id="heatingFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="dogalgaz">Doğalgaz</option><option value="kombi">Kombi</option>
+                <option value="merkezi">Merkezi</option><option value="soba">Soba</option>
+                <option value="klima">Klima</option><option value="yerden">Yerden Isıtma</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="building_age">Bina Yaşı</div>
+              <div class="price-row">
+                <input class="form-input" id="minBuildingAge" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxBuildingAge" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label">Kat Aralığı</div>
+              <div class="price-row">
+                <input class="form-input" id="minFloor" placeholder="Min" type="number" oninput="debouncedFilter()"/>
+                <input class="form-input" id="maxFloor" placeholder="Max" type="number" oninput="debouncedFilter()"/>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="deed_type">Tapu</div>
+              <select class="form-select" id="deedFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="kat_mulkiyeti">Kat Mülkiyeti</option>
+                <option value="kat_irtifaki">Kat İrtifakı</option>
+                <option value="hisseli">Hisseli</option>
+                <option value="müstakil">Müstakil</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="facing">Cephe</div>
+              <select class="form-select" id="facingFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="kuzey">Kuzey</option><option value="güney">Güney</option>
+                <option value="doğu">Doğu</option><option value="batı">Batı</option>
+                <option value="güneydoğu">Güneydoğu</option><option value="güneybatı">Güneybatı</option>
+              </select>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-label" data-i18n="parking_type">Otopark</div>
+              <select class="form-select" id="parkingFilter" onchange="applyFilters()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="acik">Açık</option><option value="kapali">Kapalı</option>
+                <option value="yok">Yok</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-check-grid" style="margin-top:12px">
+            <label class="filter-check" for="furnishedFilter">
+              <input type="checkbox" id="furnishedFilter" onchange="applyFilters()"/>
+              <span data-i18n="furnished">Eşyalı</span>
+            </label>
+            <label class="filter-check" for="creditFilter">
+              <input type="checkbox" id="creditFilter" onchange="applyFilters()"/>
+              <span data-i18n="credit_eligible">Krediye Uygun</span>
+            </label>
+            <label class="filter-check" for="elevatorFilter">
+              <input type="checkbox" id="elevatorFilter" onchange="applyFilters()"/>
+              <span data-i18n="elevator">Asansör</span>
+            </label>
+            <label class="filter-check" for="balconyFilter">
+              <input type="checkbox" id="balconyFilter" onchange="applyFilters()"/>
+              <span data-i18n="balcony">Balkon</span>
+            </label>
+            <label class="filter-check" for="poolFilter">
+              <input type="checkbox" id="poolFilter" onchange="applyFilters()"/>
+              <span data-i18n="pool">Havuz</span>
+            </label>
+            <label class="filter-check" for="securityFilter">
+              <input type="checkbox" id="securityFilter" onchange="applyFilters()"/>
+              <span data-i18n="security">Güvenlik</span>
+            </label>
+            <label class="filter-check" for="gardenFilter">
+              <input type="checkbox" id="gardenFilter" onchange="applyFilters()"/>
+              <span>Bahçe</span>
+            </label>
+            <label class="filter-check" for="garageFilter">
+              <input type="checkbox" id="garageFilter" onchange="applyFilters()"/>
+              <span>Garaj</span>
+            </label>
+            <label class="filter-check" for="exchangeFilter">
+              <input type="checkbox" id="exchangeFilter" onchange="applyFilters()"/>
+              <span>Takas Kabul</span>
+            </label>
+            <label class="filter-check" for="withinSiteFilter">
+              <input type="checkbox" id="withinSiteFilter" onchange="applyFilters()"/>
+              <span>Site İçi</span>
+            </label>
+            <label class="filter-check" for="smartHomeFilter">
+              <input type="checkbox" id="smartHomeFilter" onchange="applyFilters()"/>
+              <span>Akıllı Ev</span>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="submitFilters()" style="margin-top:8px" data-i18n="filter">🔍 Filtrele</button>
+      </aside>
+
+      <!-- RESULTS -->
+      <div>
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Ara: marka, model, mahalle..." oninput="debouncedFilter()"/>
+        </div>
+
+        <div class="active-filters-bar" id="activeFiltersBar"></div>
+
+        <div class="results-header">
+          <div class="results-count" id="resultsCount" data-i18n="loading">Yükleniyor...</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="view-toggle">
+              <button class="view-toggle-btn active" data-view="grid" onclick="setView('grid')" data-i18n="grid_view">▦ Grid</button>
+              <button class="view-toggle-btn" data-view="list" onclick="setView('list')" data-i18n="list_view">☰ Liste</button>
+            </div>
+            <select class="sort-select" id="sortSelect" onchange="applyFilters()">
+              <option value="newest" data-i18n="newest">En Yeni</option>
+              <option value="oldest" data-i18n="oldest">En Eski</option>
+              <option value="price_asc" data-i18n="price_low">Fiyat: Düşükten Yükseğe</option>
+              <option value="price_desc" data-i18n="price_high">Fiyat: Yüksekten Düşüğe</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="listings-grid" id="listingsGrid">
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+        </div>
+
+        <div id="pagination" class="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, formatPrice, timeAgo, imgOrPlaceholder, getParam, getListingUrl, cacheListingForDetail, escapeAttr } from "/js/api.js";
+    import { initI18n, t, translatePage } from "/js/i18n.js";
+    import { buildCountryOptions, getCurrentRegion, getRegionCities, getRegionCurrency, getRegionInfo, convertPrice, initExchangeRates, isWorldRegion, WORLD_CODE } from "/js/regions.js";
+
+    await initI18n();
+    await initExchangeRates();
+    document.getElementById("navContainer").innerHTML = renderNav();
+    translatePage();
+    const region = getCurrentRegion();
+    const regionCurrency = getRegionCurrency(region);
+
+    function priceHtml(price, originalCurrency) {
+      const cur = originalCurrency || "TRY";
+      if (cur === regionCurrency) return formatPrice(price, cur);
+      const converted = convertPrice(price, cur, regionCurrency);
+      return formatPrice(converted, regionCurrency);
+    }
+
+    window.pathCat = "";
+    window.pathCity = "";
+    const pathParts = window.location.pathname.split("/").filter(Boolean);
+    if (pathParts.length >= 2 && !window.location.pathname.includes("/pages/")) {
+      window.pathCity = decodeURIComponent(pathParts[0]);
+      let c = decodeURIComponent(pathParts[1]);
+      if (c === "emlak") window.pathCat = "property";
+      else if (c === "arac") window.pathCat = "vehicle";
+      else if (c === "alisveris") window.pathCat = "shopping";
+    }
+
+    let filters = {
+      category: getParam("category") || window.pathCat || "",
+      listingType: getParam("listingType") || "",
+      city: getParam("city") || window.pathCity || "",
+      district: getParam("district") || "",
+      search: getParam("search") || "",
+      minPrice: getParam("minPrice") || "", maxPrice: getParam("maxPrice") || "",
+      brand: getParam("brand") || "", model: getParam("model") || "", plateCity: getParam("plateCity") || "", fuelType: getParam("fuelType") || "", transmission: getParam("transmission") || "",
+      color: getParam("color") || "", bodyType: getParam("bodyType") || "",
+      minYear: getParam("minYear") || "", maxYear: getParam("maxYear") || "",
+      minKm: getParam("minKm") || "", maxKm: getParam("maxKm") || "",
+      minHP: getParam("minHP") || "", maxHP: getParam("maxHP") || "",
+      minCC: getParam("minCC") || "", maxCC: getParam("maxCC") || "",
+      propertyType: getParam("propertyType") || "",
+      roomCount: getParam("roomCount") || "",
+      minArea: getParam("minArea") || "", maxArea: getParam("maxArea") || "",
+      minGrossArea: getParam("minGrossArea") || "", maxGrossArea: getParam("maxGrossArea") || "",
+      minBuildingAge: getParam("minBuildingAge") || "",
+      minFloor: getParam("minFloor") || "", maxFloor: getParam("maxFloor") || "",
+      furnished: getParam("furnished") || "",
+      heatingType: getParam("heatingType") || "",
+      condition: getParam("condition") || "",
+      negotiable: getParam("negotiable") || "",
+      tractionType: getParam("tractionType") || "",
+      seatCount: getParam("seatCount") || "",
+      warranty: getParam("warranty") || "",
+      hasAccident: getParam("hasAccident") || "",
+      hasPaint: getParam("hasPaint") || "",
+      isTradeIn: getParam("isTradeIn") || "",
+      deed: getParam("deed") || "",
+      facing: getParam("facing") || "",
+      parkingType: getParam("parkingType") || "",
+      maxBuildingAge: getParam("maxBuildingAge") || "",
+      creditEligible: getParam("creditEligible") || "",
+      elevator: getParam("elevator") || "",
+      balcony: getParam("balcony") || "",
+      pool: getParam("pool") || "",
+      securitySystem: getParam("securitySystem") || "",
+      garden: getParam("garden") || "",
+      garage: getParam("garage") || "",
+      exchangeAccepted: getParam("exchangeAccepted") || "",
+      withinSite: getParam("withinSite") || "",
+      smartHome: getParam("smartHome") || "",
+      region: getParam("country") || getParam("region") || region,
+      sort: getParam("sort") || "newest",
+      page: 1
+    };
+
+    let currentView = "grid";
+    const listingCache = new Map();
+
+    const vehicleFilterKeys = ["brand", "model", "plateCity", "fuelType", "transmission", "color", "bodyType", "tractionType", "seatCount", "minYear", "maxYear", "minKm", "maxKm", "minHP", "maxHP", "minCC", "maxCC", "warranty", "hasAccident", "hasPaint", "isTradeIn"];
+    const propertyFilterKeys = ["propertyType", "roomCount", "minArea", "maxArea", "minGrossArea", "maxGrossArea", "minBuildingAge", "maxBuildingAge", "minFloor", "maxFloor", "furnished", "heatingType", "deed", "facing", "parkingType", "creditEligible", "elevator", "balcony", "pool", "securitySystem", "garden", "garage", "exchangeAccepted", "withinSite", "smartHome"];
+    const shoppingFilterKeys = ["shoppingCategory", "shoppingBrand", "shoppingWarranty", "shoppingTradeIn"];
+    const checkboxMap = {
+      negotiable: "negotiableFilter",
+      warranty: "warrantyFilter",
+      hasAccident: "noAccidentFilter",
+      hasPaint: "noPaintFilter",
+      isTradeIn: "tradeInFilter",
+      furnished: "furnishedFilter",
+      creditEligible: "creditFilter",
+      elevator: "elevatorFilter",
+      balcony: "balconyFilter",
+      pool: "poolFilter",
+      securitySystem: "securityFilter",
+      garden: "gardenFilter",
+      garage: "garageFilter",
+      exchangeAccepted: "exchangeFilter",
+      withinSite: "withinSiteFilter",
+      smartHome: "smartHomeFilter",
+      shoppingWarranty: "shoppingWarrantyFilter",
+      shoppingTradeIn: "shoppingTradeInFilter"
+    };
+    const controlMap = {
+      region: "regionFilter", city: "cityFilter", district: "districtFilter", minPrice: "minPrice", maxPrice: "maxPrice", condition: "conditionFilter",
+      brand: "brandFilter", model: "modelFilter", plateCity: "plateCityFilter", fuelType: "fuelFilter", transmission: "transFilter",
+      color: "colorFilter", bodyType: "bodyTypeFilter", tractionType: "drivetrainFilter", seatCount: "seatCountFilter",
+      minYear: "minYear", maxYear: "maxYear", minKm: "minKm", maxKm: "maxKm",
+      minHP: "minHP", maxHP: "maxHP", minCC: "minCC", maxCC: "maxCC",
+      propertyType: "propertyTypeFilter", roomCount: "roomFilter", minArea: "minArea", maxArea: "maxArea",
+      minGrossArea: "minGrossArea", maxGrossArea: "maxGrossArea", minBuildingAge: "minBuildingAge", maxBuildingAge: "maxBuildingAge",
+      minFloor: "minFloor", maxFloor: "maxFloor", furnished: "furnishedFilter", heatingType: "heatingFilter",
+      deed: "deedFilter", facing: "facingFilter", parkingType: "parkingFilter",
+      shoppingCategory: "shoppingCategoryFilter", shoppingBrand: "shoppingBrandFilter"
+    };
+
+    if (filters.search) document.getElementById("searchInput").value = filters.search;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[ch]));
+    }
+
+    function resetFilterKeys(keys) {
+      keys.forEach((key) => { filters[key] = ""; });
+    }
+
+    function renderCountryOptions(query = "") {
+      const sel = document.getElementById("regionFilter");
+      if (!sel) return;
+      sel.innerHTML = buildCountryOptions(filters.region || region, { includeWorld: true, query });
+      if (sel.value) filters.region = sel.value;
+    }
+
+    function syncFilterControls() {
+      Object.entries(controlMap).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && el.type !== "checkbox") el.value = filters[key] || "";
+      });
+      Object.entries(checkboxMap).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (key === "hasAccident" || key === "hasPaint") {
+          el.checked = filters[key] === "false";
+        } else {
+          el.checked = filters[key] === "true";
+        }
+      });
+      document.getElementById("searchInput").value = filters.search || "";
+      document.getElementById("sortSelect").value = filters.sort || "newest";
+    }
+
+    function labelForFilter(key, value) {
+      if (key === "region") {
+        if (!value || isWorldRegion(value)) return "";
+        const info = getRegionInfo(value);
+        return `Ülke: ${info?.name || value}`;
+      }
+
+      const labels = {
+        category: value === "property" ? "Emlak" : value === "vehicle" ? "Araç" : value === "shopping" ? "Alışveriş" : "Kategori",
+        listingType: value === "sale" ? "Satılık" : value === "rent" ? "Kiralık" : "İlan Türü",
+        city: `Şehir: ${value}`,
+        district: `İlçe: ${value}`,
+        search: `Arama: ${value}`,
+        minPrice: `Min fiyat: ${value}`,
+        maxPrice: `Max fiyat: ${value}`,
+        condition: value === "new" ? "Sıfır" : value === "used" ? "İkinci el" : "Durum",
+        negotiable: "Pazarlıklı",
+        brand: `Marka: ${value}`,
+        model: `Model: ${value}`,
+        plateCity: `Plaka ili: ${value}`,
+        fuelType: `Yakıt: ${value}`,
+        transmission: `Vites: ${value}`,
+        color: `Renk: ${value}`,
+        bodyType: `Kasa: ${value}`,
+        tractionType: `Çekiş: ${value}`,
+        seatCount: `Koltuk: ${value}+`,
+        minYear: `Min yıl: ${value}`,
+        maxYear: `Max yıl: ${value}`,
+        minKm: `Min km: ${value}`,
+        maxKm: `Max km: ${value}`,
+        minHP: `Min HP: ${value}`,
+        maxHP: `Max HP: ${value}`,
+        minCC: `Min CC: ${value}`,
+        maxCC: `Max CC: ${value}`,
+        warranty: "Garantili",
+        hasAccident: "Kazasız",
+        hasPaint: "Boyasız",
+        isTradeIn: "Takas",
+        propertyType: `Tip: ${value}`,
+        roomCount: `Oda: ${value}`,
+        minArea: `Min net: ${value} m²`,
+        maxArea: `Max net: ${value} m²`,
+        minGrossArea: `Min brüt: ${value} m²`,
+        maxGrossArea: `Max brüt: ${value} m²`,
+        minBuildingAge: `Min yaş: ${value}`,
+        maxBuildingAge: `Max yaş: ${value}`,
+        minFloor: `Min kat: ${value}`,
+        maxFloor: `Max kat: ${value}`,
+        furnished: "Eşyalı",
+        heatingType: `Isıtma: ${value}`,
+        deed: `Tapu: ${value}`,
+        facing: `Cephe: ${value}`,
+        parkingType: `Otopark: ${value}`,
+        creditEligible: "Krediye uygun",
+        elevator: "Asansör",
+        balcony: "Balkon",
+        pool: "Havuz",
+        securitySystem: "Güvenlik",
+        garden: "Bahçe",
+        garage: "Garaj",
+        exchangeAccepted: "Takas kabul",
+        withinSite: "Site içi",
+        smartHome: "Akıllı ev",
+        shoppingCategory: `Tür: ${value.replace('_', ' ')}`,
+        shoppingBrand: `Marka: ${value}`,
+        shoppingWarranty: "Garantili",
+        shoppingTradeIn: "Takaslı",
+        sort: value !== "newest" ? `Sıralama: ${document.getElementById("sortSelect")?.selectedOptions?.[0]?.textContent || value}` : ""
+      };
+      return labels[key] || `${key}: ${value}`;
+    }
+
+    function renderActiveFilters() {
+      const hiddenKeys = new Set(["page"]);
+      const active = Object.entries(filters)
+        .filter(([key, value]) => value && !hiddenKeys.has(key) && !(key === "sort" && value === "newest"))
+        .map(([key, value]) => ({ key, label: labelForFilter(key, value) }))
+        .filter((item) => item.label);
+
+      const summary = document.getElementById("filterSummary");
+      if (summary) summary.textContent = active.length ? `${active.length} aktif filtre` : "Filtre yok";
+      const mobileCount = document.getElementById("mobileFilterCount");
+      if (mobileCount) mobileCount.textContent = active.length ? `${active.length} aktif` : "Filtre yok";
+
+      const bar = document.getElementById("activeFiltersBar");
+      if (!bar) return;
+      bar.innerHTML = active.map(({ key, label }) => `
+        <span class="active-filter-chip">
+          ${escapeHtml(label)}
+          <button class="remove-chip" type="button" onclick="removeFilter('${key}')" aria-label="${escapeHtml(label)} filtresini kaldır">×</button>
+        </span>
+      `).join("");
+    }
+
+    async function loadCities() {
+      const cities = await getRegionCities(filters.region);
+      const sel = document.getElementById("cityFilter");
+      sel.innerHTML = `<option value="">Tum sehirler</option>`;
+      cities.forEach(c => {
+        const o = document.createElement("option");
+        o.value = c; o.textContent = c;
+        if (c === filters.city) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+
+    window.filterCountryOptions = function(value) {
+      renderCountryOptions(value);
+    };
+
+    window.changeRegionFilter = async function() {
+      filters.region = document.getElementById("regionFilter").value;
+      filters.city = "";
+      filters.district = "";
+      await loadCities();
+      applyFilters();
+    };
+
+    async function loadListings() {
+      renderActiveFilters();
+      const grid = document.getElementById("listingsGrid");
+      grid.innerHTML = `<div class="skeleton" style="height:280px;border-radius:16px"></div>`.repeat(6);
+
+      const params = new URLSearchParams();
+      Object.entries(filters).forEach(([k, v]) => {
+        if (!v) return;
+        if (k === "region" && isWorldRegion(v)) return;
+        if (k === "region") {
+          params.set("country", v);
+          return;
+        }
+        params.set(k, v);
+      });
+      params.set("limit", "12");
+
+      try {
+        const data = await apiRequest(`/listings?${params}`);
+        const { listings, pagination } = data;
+
+        document.getElementById("resultsCount").innerHTML =
+          `<strong>${pagination.total}</strong> ${t("results_found")}`;
+
+        let docTitle = "İlanlar";
+        if (filters.city) docTitle = filters.city;
+        if (filters.category) {
+          const catName = filters.category === "property" ? "Emlak" : (filters.category === "vehicle" ? "Araç" : "Alışveriş");
+          docTitle += docTitle === "İlanlar" ? catName : " " + catName;
+        }
+        document.title = `${docTitle} | İlanUp`;
+
+        if (!listings.length) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="icon">🔍</div>
+            <h3>${t("no_listings")}</h3>
+            <p>${t("no_listings_desc")}</p>
+          </div>`;
+          document.getElementById("pagination").innerHTML = "";
+          return;
+        }
+
+        listingCache.clear();
+        grid.innerHTML = listings.map(l => {
+          const cacheKey = encodeURIComponent(l._id || l.id || l.slug || "");
+          const listingUrl = escapeAttr(getListingUrl(l));
+          const listingType = l.listingType === "rent" ? "rent" : "sale";
+          const title = escapeHtml(l.title || "");
+          const city = escapeHtml(l.city || "");
+          const district = escapeHtml(l.district || "");
+          const year = Number(l.vehicleDetails?.year || 0);
+          const km = Number(l.vehicleDetails?.km || 0);
+          const roomCount = escapeHtml(l.propertyDetails?.roomCount || "");
+          const netArea = Number(l.propertyDetails?.netArea || 0);
+          listingCache.set(cacheKey, l);
+          return `
+          <a href="${listingUrl}" data-listing-key="${escapeAttr(cacheKey)}">
+            <div class="listing-card-img">
+              ${imgOrPlaceholder(l.images, l.category)}
+              <span class="listing-badge badge-${listingType}">${listingType === "sale" ? t("for_sale") : t("for_rent")}</span>
+              ${l.featured ? '<span class="listing-badge badge-featured" style="top:10px;right:10px;left:auto">⭐</span>' : ""}
+            </div>
+            <div class="listing-card-body">
+              <div class="listing-card-price">${priceHtml(l.price, l.currency)}</div>
+              <div class="listing-card-title">${title}</div>
+              <div class="listing-card-meta">
+                <span>📍 ${city}/${district}</span>
+                ${l.category === "vehicle" && year ? `<span>📅 ${year}</span>` : ""}
+                ${l.category === "vehicle" && km ? `<span>🛣️ ${km.toLocaleString()} km</span>` : ""}
+                ${l.category === "property" && roomCount ? `<span>🏠 ${roomCount}</span>` : ""}
+                ${l.category === "property" && netArea ? `<span>📐 ${netArea}m²</span>` : ""}
+                ${l.category === "shopping" && l.shoppingDetails?.condition ? `<span>⭐ ${l.shoppingDetails.condition === "sifir" ? "Sıfır" : "İkinci El"}</span>` : ""}
+              </div>
+            </div>
+          </a>
+        `;
+        }).join("");
+
+        if (currentView === "list") grid.classList.add("list-view");
+        renderPagination(pagination);
+      } catch (e) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>${t("connection_error")}</h3><p>${t("connection_error_desc")}</p></div>`;
+      }
+    }
+
+    function renderPagination({ page, pages }) {
+      const container = document.getElementById("pagination");
+      if (pages <= 1) { container.innerHTML = ""; return; }
+      let html = `<button class="page-btn" onclick="goPage(${page - 1})" ${page <= 1 ? "disabled" : ""}>‹</button>`;
+      for (let i = 1; i <= pages; i++) {
+        if (i === 1 || i === pages || (i >= page - 2 && i <= page + 2)) {
+          html += `<button class="page-btn ${i === page ? "active" : ""}" onclick="goPage(${i})">${i}</button>`;
+        } else if (i === page - 3 || i === page + 3) {
+          html += `<span style="color:var(--text3)">…</span>`;
+        }
+      }
+      html += `<button class="page-btn" onclick="goPage(${page + 1})" ${page >= pages ? "disabled" : ""}>›</button>`;
+      container.innerHTML = html;
+    }
+
+    window.goPage = function(p) { filters.page = p; loadListings(); window.scrollTo(0, 0); };
+
+    window.setCategory = function(cat, reload = true) {
+      filters.category = cat;
+      filters.page = 1;
+      if (cat !== "vehicle") resetFilterKeys(vehicleFilterKeys);
+      if (cat !== "property") resetFilterKeys(propertyFilterKeys);
+      if (cat !== "shopping") resetFilterKeys(shoppingFilterKeys);
+      document.getElementById("tabAll").classList.toggle("active", cat === "");
+      document.getElementById("tabProp").classList.toggle("active", cat === "property");
+      document.getElementById("tabVeh").classList.toggle("active", cat === "vehicle");
+      document.getElementById("tabShopping")?.classList.toggle("active", cat === "shopping");
+      document.getElementById("vehicleExtra").style.display = cat === "vehicle" ? "block" : "none";
+      document.getElementById("propertyExtra").style.display = cat === "property" ? "block" : "none";
+      document.getElementById("shoppingExtra").style.display = cat === "shopping" ? "block" : "none";
+      document.getElementById("categoryFilterHint").style.display = cat ? "none" : "block";
+      syncFilterControls();
+      renderActiveFilters();
+      if (reload) loadListings();
+    };
+
+    window.setType = function(tp, reload = true) {
+      filters.listingType = tp;
+      filters.page = 1;
+      document.getElementById("typeAll").classList.toggle("active", tp === "");
+      document.getElementById("typeSale").classList.toggle("active", tp === "sale");
+      document.getElementById("typeRent").classList.toggle("active", tp === "rent");
+      renderActiveFilters();
+      if (reload) loadListings();
+    };
+
+    window.setView = function(view) {
+      currentView = view;
+      const grid = document.getElementById("listingsGrid");
+      grid.classList.toggle("list-view", view === "list");
+      document.querySelectorAll(".view-toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    };
+
+    window.applyFilters = function() {
+      filters.region = document.getElementById("regionFilter")?.value || region;
+      filters.city = document.getElementById("cityFilter").value;
+      filters.district = document.getElementById("districtFilter").value.trim();
+      filters.minPrice = document.getElementById("minPrice").value;
+      filters.maxPrice = document.getElementById("maxPrice").value;
+      filters.sort = document.getElementById("sortSelect").value;
+      filters.brand = document.getElementById("brandFilter")?.value || "";
+      filters.model = document.getElementById("modelFilter")?.value || "";
+      filters.plateCity = document.getElementById("plateCityFilter")?.value || "";
+      filters.fuelType = document.getElementById("fuelFilter")?.value || "";
+      filters.transmission = document.getElementById("transFilter")?.value || "";
+      filters.color = document.getElementById("colorFilter")?.value || "";
+      filters.bodyType = document.getElementById("bodyTypeFilter")?.value || "";
+      filters.minYear = document.getElementById("minYear")?.value || "";
+      filters.maxYear = document.getElementById("maxYear")?.value || "";
+      filters.minKm = document.getElementById("minKm")?.value || "";
+      filters.maxKm = document.getElementById("maxKm")?.value || "";
+      filters.minHP = document.getElementById("minHP")?.value || "";
+      filters.maxHP = document.getElementById("maxHP")?.value || "";
+      filters.minCC = document.getElementById("minCC")?.value || "";
+      filters.maxCC = document.getElementById("maxCC")?.value || "";
+      filters.propertyType = document.getElementById("propertyTypeFilter")?.value || "";
+      filters.roomCount = document.getElementById("roomFilter")?.value || "";
+      filters.minArea = document.getElementById("minArea")?.value || "";
+      filters.maxArea = document.getElementById("maxArea")?.value || "";
+      filters.minGrossArea = document.getElementById("minGrossArea")?.value || "";
+      filters.maxGrossArea = document.getElementById("maxGrossArea")?.value || "";
+      filters.furnished = document.getElementById("furnishedFilter")?.checked ? "true" : "";
+      filters.heatingType = document.getElementById("heatingFilter")?.value || "";
+      filters.condition = document.getElementById("conditionFilter")?.value || "";
+      filters.negotiable = document.getElementById("negotiableFilter")?.checked ? "true" : "";
+      filters.tractionType = document.getElementById("drivetrainFilter")?.value || "";
+      filters.seatCount = document.getElementById("seatCountFilter")?.value || "";
+      filters.warranty = document.getElementById("warrantyFilter")?.checked ? "true" : "";
+      filters.hasAccident = document.getElementById("noAccidentFilter")?.checked ? "false" : "";
+      filters.hasPaint = document.getElementById("noPaintFilter")?.checked ? "false" : "";
+      filters.isTradeIn = document.getElementById("tradeInFilter")?.checked ? "true" : "";
+      filters.deed = document.getElementById("deedFilter")?.value || "";
+      filters.facing = document.getElementById("facingFilter")?.value || "";
+      filters.parkingType = document.getElementById("parkingFilter")?.value || "";
+      filters.minBuildingAge = document.getElementById("minBuildingAge")?.value || "";
+      filters.maxBuildingAge = document.getElementById("maxBuildingAge")?.value || "";
+      filters.minFloor = document.getElementById("minFloor")?.value || "";
+      filters.maxFloor = document.getElementById("maxFloor")?.value || "";
+      filters.creditEligible = document.getElementById("creditFilter")?.checked ? "true" : "";
+      filters.elevator = document.getElementById("elevatorFilter")?.checked ? "true" : "";
+      filters.balcony = document.getElementById("balconyFilter")?.checked ? "true" : "";
+      filters.pool = document.getElementById("poolFilter")?.checked ? "true" : "";
+      filters.securitySystem = document.getElementById("securityFilter")?.checked ? "true" : "";
+      filters.garden = document.getElementById("gardenFilter")?.checked ? "true" : "";
+      filters.garage = document.getElementById("garageFilter")?.checked ? "true" : "";
+      filters.exchangeAccepted = document.getElementById("exchangeFilter")?.checked ? "true" : "";
+      filters.withinSite = document.getElementById("withinSiteFilter")?.checked ? "true" : "";
+      filters.smartHome = document.getElementById("smartHomeFilter")?.checked ? "true" : "";
+      filters.search = document.getElementById("searchInput").value;
+      if (filters.category !== "vehicle") resetFilterKeys(vehicleFilterKeys);
+      if (filters.category !== "property") resetFilterKeys(propertyFilterKeys);
+      filters.page = 1;
+      loadListings();
+    };
+
+    window.openMobileFilters = function() {
+      document.body.classList.add("filter-drawer-open");
+      document.getElementById("filterBackdrop")?.classList.remove("hidden");
+    };
+
+    window.closeMobileFilters = function() {
+      document.body.classList.remove("filter-drawer-open");
+      document.getElementById("filterBackdrop")?.classList.add("hidden");
+    };
+
+    window.submitFilters = function() {
+      applyFilters();
+      closeMobileFilters();
+    };
+
+    window.clearFilters = function() {
+      filters = { category: "", listingType: "", city: "", district: "", search: "", minPrice: "", maxPrice: "", condition: "", negotiable: "", brand: "", model: "", plateCity: "", fuelType: "", transmission: "", color: "", bodyType: "", minYear: "", maxYear: "", minKm: "", maxKm: "", minHP: "", maxHP: "", minCC: "", maxCC: "", tractionType: "", seatCount: "", warranty: "", hasAccident: "", hasPaint: "", isTradeIn: "", propertyType: "", roomCount: "", minArea: "", maxArea: "", minGrossArea: "", maxGrossArea: "", minBuildingAge: "", maxBuildingAge: "", minFloor: "", maxFloor: "", furnished: "", heatingType: "", deed: "", facing: "", parkingType: "", creditEligible: "", elevator: "", balcony: "", pool: "", securitySystem: "", garden: "", garage: "", exchangeAccepted: "", withinSite: "", smartHome: "", region: region, sort: "newest", page: 1 };
+      document.querySelectorAll(".form-input, .form-select").forEach(el => el.value = "");
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll('.filter-panel input[type="checkbox"]').forEach(cb => cb.checked = false);
+      renderCountryOptions();
+      setCategory("", false);
+      setType("", false);
+      loadCities().then(() => {
+        syncFilterControls();
+        renderActiveFilters();
+        loadListings();
+      });
+    };
+
+    window.removeFilter = function(key) {
+      if (key === "category") {
+        setCategory("", false);
+      } else if (key === "listingType") {
+        setType("", false);
+      } else if (key === "region") {
+        filters.region = WORLD_CODE;
+        filters.city = "";
+        filters.district = "";
+      } else {
+        filters[key] = "";
+      }
+      filters.page = 1;
+      syncFilterControls();
+      renderActiveFilters();
+      if (key === "region") {
+        loadCities().then(() => {
+          syncFilterControls();
+          loadListings();
+        });
+      } else {
+        loadListings();
+      }
+    };
+
+    let debounceTimer;
+    window.debouncedFilter = function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyFilters, 500);
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMobileFilters();
+    });
+
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest("[data-listing-key]");
+      if (!link) return;
+      cacheListingForDetail(listingCache.get(link.dataset.listingKey));
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      window.location.assign(link.href);
+    });
+
+    setCategory(filters.category, false);
+    setType(filters.listingType, false);
+    renderCountryOptions();
+    syncFilterControls();
+    loadCities().then(() => {
+      syncFilterControls();
+      loadListings();
+    });
+  </script>
+</body>
+</html>

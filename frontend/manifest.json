@@ -1,0 +1,17 @@
+{
+  "name": "İlanUP",
+  "short_name": "İlanUP",
+  "description": "Türkiye'nin Yeni Nesil İlan Platformu",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

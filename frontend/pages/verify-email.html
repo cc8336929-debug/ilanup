@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>E-posta Doğrulama – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <meta name="description" content="İlanUP e-posta doğrulama sayfası."/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .verify-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .verify-card { width: 100%; max-width: 460px; background: var(--bg2); border: 1px solid var(--border); border-radius: 24px; padding: 48px 36px; text-align: center; }
+    .verify-icon { font-size: 56px; margin-bottom: 20px; }
+    .verify-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+    .verify-text { font-size: 14px; color: var(--text3); line-height: 1.6; margin-bottom: 24px; }
+    .verify-status { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+    .verify-status.loading { background: rgba(0,232,122,.06); color: var(--accent); border: 1px solid rgba(0,232,122,.15); }
+    .verify-status.success { background: rgba(0,232,122,.1); color: #00e87a; border: 1px solid rgba(0,232,122,.25); }
+    .verify-status.error { background: rgba(255,82,82,.08); color: #ff5252; border: 1px solid rgba(255,82,82,.2); }
+    .verify-actions { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+    @media (max-width: 480px) {
+      .verify-page { align-items: flex-start; padding: 16px 8px; }
+      .verify-card { padding: 28px 18px; border-radius: 16px; }
+      .verify-title { font-size: 18px; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="verify-page">
+    <div class="verify-card">
+      <div class="verify-icon" id="verifyIcon">📧</div>
+      <h1 class="verify-title" id="verifyTitle">E-posta Doğrulama</h1>
+      <p class="verify-text" id="verifyText">E-posta adresinize gönderilen 6 haneli doğrulama kodunu girin.</p>
+      
+      <div id="verifyForm">
+        <div class="form-group" style="text-align:left">
+          <label class="form-label" data-i18n="email">E-posta</label>
+          <input class="form-input" id="email" type="email" placeholder="ornek@mail.com"/>
+        </div>
+        <div class="form-group" style="text-align:left">
+          <label class="form-label">Doğrulama Kodu</label>
+          <input class="form-input" id="code" type="text" placeholder="123456" maxlength="6" style="text-align:center; font-size:24px; letter-spacing:4px; font-weight:bold"/>
+        </div>
+        <button class="btn btn-primary btn-full" id="verifyBtn" onclick="doVerify()" style="margin-top:16px">Doğrula</button>
+        <div class="verify-actions" style="margin-top:20px">
+          <button class="btn btn-outline btn-full" id="resendBtn" onclick="window.resendVerification()">Tekrar Kod Gönder</button>
+        </div>
+      </div>
+
+      <div class="verify-status loading" id="verifyStatus" style="display:none; margin: 20px auto 0;">
+        <div class="spinner" style="width:18px;height:18px;border-width:2px"></div>
+        İşleniyor...
+      </div>
+      <div class="verify-actions" id="verifyActions" style="display:none"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, showToast, getParam } from "/js/api.js";
+    import { initI18n, translatePage } from "/js/i18n.js";
+
+    await initI18n();
+    document.getElementById("navContainer").innerHTML = renderNav();
+    translatePage();
+
+    const emailParam = getParam("email");
+    if (emailParam) {
+      document.getElementById("email").value = decodeURIComponent(emailParam);
+    }
+
+    const icon = document.getElementById("verifyIcon");
+    const title = document.getElementById("verifyTitle");
+    const text = document.getElementById("verifyText");
+    const status = document.getElementById("verifyStatus");
+    const actions = document.getElementById("verifyActions");
+    const form = document.getElementById("verifyForm");
+
+    window.doVerify = async function() {
+      const email = document.getElementById("email").value.trim();
+      const code = document.getElementById("code").value.trim();
+
+      if (!email || !code) {
+        showToast("Lütfen e-posta ve doğrulama kodunu girin", "error");
+        return;
+      }
+
+      const btn = document.getElementById("verifyBtn");
+      btn.disabled = true; btn.textContent = "Doğrulanıyor...";
+      status.style.display = "inline-flex";
+      status.className = "verify-status loading";
+      status.innerHTML = `<div class="spinner" style="width:18px;height:18px;border-width:2px"></div> İşleniyor...`;
+
+      try {
+        const res = await apiRequest("/auth/verify-email", {
+          method: "POST",
+          body: JSON.stringify({ email, code })
+        });
+        form.style.display = "none";
+        icon.textContent = "✅";
+        title.textContent = "E-posta Doğrulandı!";
+        text.textContent = res.message || "Hesabınız başarıyla doğrulandı. Artık tüm özellikleri kullanabilirsiniz.";
+        status.className = "verify-status success";
+        status.innerHTML = "✓ Doğrulama başarılı";
+        actions.style.display = "flex";
+        actions.innerHTML = `
+          <a href="../index.html" class="btn btn-primary btn-full">Ana Sayfaya Git</a>
+          <a href="./login.html" class="btn btn-outline btn-full">Giriş Yap</a>
+        `;
+        showToast("Hesabınız doğrulandı! 🎉", "success");
+      } catch (err) {
+        showToast(err.message || "Doğrulama başarısız. Kod yanlış veya süresi dolmuş olabilir.", "error");
+        status.style.display = "none";
+        btn.disabled = false; btn.textContent = "Doğrula";
+      }
+    };
+
+    window.resendVerification = async function() {
+      const email = document.getElementById("email").value.trim();
+      if (!email) {
+        showToast("Lütfen önce e-posta adresinizi girin", "error");
+        return;
+      }
+      
+      const btn = document.getElementById("resendBtn");
+      btn.disabled = true; btn.textContent = "Gönderiliyor...";
+      
+      try {
+        const res = await apiRequest("/auth/resend-verification", { 
+          method: "POST",
+          body: JSON.stringify({ email })
+        });
+        showToast(res.message || "Doğrulama kodu e-postanıza gönderildi", "success");
+      } catch (err) {
+        showToast(err.message || "Gönderim başarısız.", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Tekrar Kod Gönder";
+      }
+    };
+  </script>
+</body>
+</html>

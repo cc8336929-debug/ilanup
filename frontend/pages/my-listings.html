@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>İlanlarım – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .page-wrap { padding: 48px 0 80px; max-width: 900px; margin: 0 auto; }
+    .my-listing-row { display: flex; align-items: center; gap: 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; transition: border-color .15s; }
+    .my-listing-row:hover { border-color: var(--border2); }
+    .my-listing-img { width: 100px; height: 76px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .my-listing-img img { width: 100%; height: 100%; object-fit: cover; }
+    .my-listing-info { flex: 1; min-width: 0; }
+    .my-listing-title { font-weight: 600; font-size: 15px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .my-listing-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .my-listing-price { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 16px; }
+    .my-listing-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .status-badge { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    @media (max-width: 600px) {
+      .my-listing-row { flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 14px; }
+      .my-listing-img { width: 78px; height: 60px; }
+      .my-listing-title { white-space: normal; overflow-wrap: anywhere; }
+      .my-listing-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+      .page-wrap { padding: 18px 0 48px; }
+    }
+    @media (max-width: 380px) {
+      .my-listing-img { width: 100%; height: auto; aspect-ratio: 16/9; }
+      .my-listing-info { flex-basis: 100%; }
+      .my-listing-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+    <div class="page-wrap">
+      <div class="section-header" style="margin-bottom:28px">
+        <h1 class="section-title" data-i18n="my_listings">📋 İlanlarım</h1>
+        <a href="./add-listing.html" class="btn btn-primary" data-i18n="add_listing">+ Yeni İlan</a>
+      </div>
+
+      <div id="myListings">
+        <div class="skeleton" style="height:108px;border-radius:16px;margin-bottom:12px"></div>
+        <div class="skeleton" style="height:108px;border-radius:16px;margin-bottom:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- gelistirme.txt §3: İlan İstatistikleri Modalı -->
+  <div id="statsModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📊 İlan İstatistikleri</h3>
+        <button class="modal-close" onclick="closeStatsModal()">×</button>
+      </div>
+      <div id="statsContent" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center">
+        <!-- Stats will be loaded here -->
+        <div class="skeleton" style="height:80px;border-radius:12px"></div>
+        <div class="skeleton" style="height:80px;border-radius:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, isLoggedIn, showToast, formatPrice, timeAgo, escapeHtml, escapeAttr, imageUrl, getListingUrl } from "/js/api.js";
+    import { initI18n, t, translatePage } from "/js/i18n.js";
+    import { getCurrentRegion, getRegionCurrency } from "/js/regions.js";
+
+    await initI18n();
+    document.getElementById("navContainer").innerHTML = renderNav();
+    translatePage();
+    if (!isLoggedIn()) { window.location.href = "./login.html"; }
+    const regionCurrency = getRegionCurrency(getCurrentRegion());
+
+    async function load() {
+      try {
+        const listings = await apiRequest("/listings/user/my-listings");
+        const container = document.getElementById("myListings");
+
+        if (!listings.length) {
+          container.innerHTML = `<div class="empty-state"><div class="icon">📋</div><h3>${t("no_listings")}</h3><p>${t("no_listings_desc")}</p><a href="./add-listing.html" class="btn btn-primary" style="margin-top:16px">${t("add_listing")}</a></div>`;
+          return;
+        }
+
+        const statusLabels = {
+          pending: ["⏳ " + t("pending_approval"), "pending"],
+          approved: ["✅ " + t("published"), "approved"],
+          rejected: ["❌ " + t("rejected"), "rejected"]
+        };
+
+        container.innerHTML = listings.map(l => {
+          const [statusLabel, statusClass] = statusLabels[l.status] || ["?", "pending"];
+          const safeImg = imageUrl(l.images?.[0]);
+          const imgSrc = safeImg ? `<img src="${escapeAttr(safeImg)}" alt="" onerror="this.parentElement.textContent='Gorsel yok'"/>` : (l.category === "property" ? "Ev" : "Arac");
+          const listingUrl = escapeAttr(getListingUrl(l));
+          const listingId = escapeAttr(l._id || "");
+
+          return `
+            <div class="my-listing-row">
+              <a href="${listingUrl}" class="my-listing-img" style="text-decoration:none;color:inherit">${imgSrc}</a>
+              <div class="my-listing-info">
+                <a href="${listingUrl}" class="my-listing-title" style="text-decoration:none;color:inherit">${escapeHtml(l.title || "")}</a>
+                <div class="my-listing-meta">
+                  <span class="my-listing-price">${formatPrice(l.price, l.currency || regionCurrency)}</span>
+                  <span class="status-badge badge-${escapeAttr(statusClass)}">${escapeHtml(statusLabel)}</span>
+                  <span style="font-size:12px;color:var(--text3)">👁️ ${l.viewCount || 0}</span>
+                  <span style="font-size:12px;color:var(--text3)">${timeAgo(l.createdAt)}</span>
+                </div>
+              </div>
+              <div class="my-listing-actions">
+                <button class="btn btn-secondary btn-sm" onclick="openStatsModal('${listingId}')" style="display:flex;align-items:center;gap:4px">📊 İstatistikler</button>
+                <a href="./edit-listing.html?id=${listingId}" onclick="sessionStorage.setItem('selectedListingId', '${listingId}')" class="btn btn-primary btn-sm" style="display:flex;align-items:center;gap:4px">✏️ ${t("edit") || "Düzenle"}</a>
+                <a href="${listingUrl}" class="btn btn-secondary btn-sm">${t("go_to_listing")}</a>
+                <button class="btn btn-danger btn-sm" onclick="deleteListing('${listingId}', this)">🗑️</button>
+              </div>
+            </div>`;
+        }).join("");
+      } catch (e) {
+        document.getElementById("myListings").innerHTML = `<p style="color:var(--red)">${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    window.deleteListing = async function(id, btn) {
+      if (!confirm(t("delete_confirm") || "Bu ilanı silmek istediğinden emin misin?")) return;
+      btn.disabled = true; btn.textContent = "...";
+      try {
+        await apiRequest(`/listings/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showToast(t("deleted") || "İlan silindi", "success");
+        load();
+      } catch (e) { showToast(e.message, "error"); btn.disabled = false; btn.textContent = "🗑️"; }
+    };
+
+    window.openStatsModal = async function(listingId) {
+      const modal = document.getElementById("statsModal");
+      const content = document.getElementById("statsContent");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <div class="skeleton" style="height:80px;border-radius:12px"></div>
+        <div class="skeleton" style="height:80px;border-radius:12px"></div>
+      `;
+
+      try {
+        const stats = await apiRequest(`/listings/stats/${listingId}`);
+        content.innerHTML = `
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px">
+            <div style="font-size:24px;font-weight:800;color:var(--accent);margin-bottom:4px">${stats.viewCount}</div>
+            <div style="font-size:12px;color:var(--text3);font-weight:600;text-transform:uppercase">Görüntülenme</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px">
+            <div style="font-size:24px;font-weight:800;color:var(--yellow);margin-bottom:4px">${stats.favoriteCount}</div>
+            <div style="font-size:12px;color:var(--text3);font-weight:600;text-transform:uppercase">Favoriye Ekleme</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px">
+            <div style="font-size:24px;font-weight:800;color:var(--blue);margin-bottom:4px">${stats.messageCount}</div>
+            <div style="font-size:12px;color:var(--text3);font-weight:600;text-transform:uppercase">Gelen Mesaj</div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px">
+            <div style="font-size:24px;font-weight:800;color:var(--text);margin-bottom:4px">${stats.avgDailyViews}</div>
+            <div style="font-size:12px;color:var(--text3);font-weight:600;text-transform:uppercase">Günlük Ort.</div>
+          </div>
+        `;
+      } catch (e) {
+        content.innerHTML = `<div style="grid-column:1/-1;color:var(--red);padding:20px">${escapeHtml(e.message)}</div>`;
+      }
+    };
+
+    window.closeStatsModal = function() {
+      document.getElementById("statsModal").classList.add("hidden");
+    };
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1486 @@
+	<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>İlanUP - Dünya'nın Yeni Nesil İlan Platformu</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <!-- gelistirme.txt §2.2: SEO meta description ve Open Graph etiketleri -->
+  <meta name="description"
+    content="İlanUP ile Dünya genelinde emlak ve araç ilanlarını ücretsiz verin. Onaylı satıcılar, gelişmiş filtreleme, güvenli iletişim. Ev, daire, arsa, araba ilanları tek platformda." />
+  <meta name="keywords"
+    content="ilan, emlak, araç, satılık, kiralık, daire, villa, arsa, araba, ikinci el, Türkiye, İlanUP" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ilanup.com/" />
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="İlanUP - Dünya'nin Yeni Nesil İlan Platformu" />
+  <meta property="og:description"
+    content="Emlak ve araç ilanlarını ücretsiz verin. Onaylı satıcılar, gelişmiş filtreleme, güvenli iletişim." />
+  <meta property="og:site_name" content="İlanUP" />
+  <meta property="og:locale" content="tr_TR" />
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="İlanUP - Dünya'nin Yeni Nesil İlan Platformu" />
+  <meta name="twitter:description"
+    content="Emlak ve araç ilanlarını ücretsiz verin. Onaylı satıcılar, gelişmiş filtreleme." />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#08090c" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <style>
+    /* HERO */
+    .hero {
+      padding: 90px 0 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, rgba(0, 232, 122, .07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(0, 232, 122, .1);
+      border: 1px solid rgba(0, 232, 122, .2);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text2);
+      max-width: 520px;
+      margin: 0 auto 36px;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* SEARCH BAR */
+    .search-bar {
+      max-width: 1020px;
+      margin: 0 auto 60px;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 24px 28px;
+    }
+
+    .search-bar-top {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .search-bar-top .form-group {
+      flex: 1;
+      min-width: 140px;
+      margin: 0;
+    }
+
+    .search-bar-top .form-label {
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .search-advanced {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .search-advanced .form-group {
+      margin: 0;
+    }
+
+    .search-advanced .form-label {
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .search-adv-toggle {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .price-range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .km-range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .vehicle-filters,
+    .property-filters {
+      display: none;
+    }
+
+    .vehicle-filters.active,
+    .property-filters.active {
+      display: contents;
+    }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg3);
+    }
+
+    .inline-check input {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      accent-color: var(--accent);
+    }
+
+    .inline-check label {
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text2);
+    }
+
+    .advanced-section-head {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 2px;
+    }
+
+    .advanced-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: .4px;
+      text-transform: uppercase;
+    }
+
+    .advanced-section-note {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 3px;
+    }
+
+    .search-bar-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mobile-home-filter-toggle {
+      display: none;
+    }
+
+    /* STATS */
+    .stats-row {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 72px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text3);
+      margin-top: 2px;
+    }
+
+    /* CAT CARDS */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 72px;
+    }
+
+    .cat-card {
+      border-radius: 20px;
+      padding: 36px 32px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all .3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      display: block;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+    }
+
+    .cat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .cat-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+    }
+
+    .cat-card:active {
+      transform: scale(0.97);
+    }
+
+    .cat-card:hover::before {
+      opacity: 1;
+    }
+
+    .cat-card.property {
+      background: linear-gradient(135deg, #0d1f2d 0%, #0f1117 100%);
+    }
+
+    .cat-card.property::before {
+      background: linear-gradient(135deg, rgba(78, 169, 255, .06) 0%, transparent 100%);
+    }
+
+    .cat-card.vehicle {
+      background: linear-gradient(135deg, #0d200f 0%, #0f1117 100%);
+    }
+
+    .cat-card.vehicle::before {
+      background: linear-gradient(135deg, rgba(0, 232, 122, .06) 0%, transparent 100%);
+    }
+
+    .cat-card.shopping {
+      background: linear-gradient(135deg, #1c150d 0%, #0f1117 100%);
+    }
+
+    .cat-card.shopping::before {
+      background: linear-gradient(135deg, rgba(255, 209, 102, .06) 0%, transparent 100%);
+    }
+
+    .cat-icon {
+      font-size: 44px;
+      margin-bottom: 16px;
+    }
+
+    .cat-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .cat-sub {
+      font-size: 14px;
+      color: var(--text3);
+    }
+
+    .cat-arrow {
+      position: absolute;
+      top: 32px;
+      right: 32px;
+      font-size: 22px;
+      color: var(--text3);
+    }
+
+    /* LISTINGS SECTION */
+    .section {
+      margin-bottom: 72px;
+    }
+
+    /* CITIES */
+    .cities-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .city-chip {
+      padding: 9px 18px;
+      border-radius: 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text2);
+      transition: all .15s;
+    }
+
+    .city-chip:hover {
+      background: var(--bg3);
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    /* HOW IT WORKS */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-bottom: 72px;
+    }
+
+    .step-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(0, 232, 122, .1);
+      border: 1px solid rgba(0, 232, 122, .2);
+      color: var(--accent);
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+
+    .step-card h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .step-card p {
+      font-size: 14px;
+      color: var(--text3);
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      color: var(--text3);
+      font-size: 14px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: var(--text3);
+      transition: color .15s;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 640px) {
+      .cat-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        margin-bottom: 34px;
+      }
+
+      .search-bar {
+        padding: 12px;
+        border-radius: 14px;
+        margin-bottom: 30px;
+      }
+
+      .search-bar-top {
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .search-bar-top .form-group {
+        min-width: 100% !important;
+        flex: auto !important;
+      }
+
+      .search-bar:not(.filters-open) .mobile-extra-filter,
+      .search-bar:not(.filters-open) .search-filter-head,
+      .search-bar:not(.filters-open) #searchAdvanced {
+        display: none !important;
+      }
+
+      .mobile-home-filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 42px;
+        margin: 2px 0 8px;
+        background: var(--bg3);
+        color: var(--text);
+        border: 1px solid var(--border2);
+      }
+
+      .mobile-home-filter-toggle span {
+        font-size: 12px;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .search-advanced {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px;
+        max-height: min(58dvh, 460px);
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .search-advanced .form-group {
+        min-width: 0 !important;
+      }
+
+      .inline-check {
+        min-height: 42px;
+        padding: 8px 9px;
+      }
+
+      .inline-check label {
+        font-size: 12px;
+      }
+
+      .search-bar-actions {
+        align-items: stretch;
+      }
+
+      .search-bar-actions .btn {
+        width: 100%;
+        margin-left: 0 !important;
+      }
+
+      .hero {
+        padding: 30px 0 22px;
+      }
+
+      .hero::before {
+        width: 420px;
+        height: 420px;
+        top: -180px;
+      }
+
+      .hero-tag {
+        margin-bottom: 12px;
+        padding: 5px 11px;
+        font-size: 11px;
+      }
+
+      .hero h1 {
+        font-size: 26px;
+        margin-bottom: 10px;
+      }
+
+      .hero p {
+        font-size: 14px;
+        margin-bottom: 18px;
+      }
+
+      .hero-btns {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-btns .btn {
+        text-align: center;
+      }
+
+      .stats-row {
+        gap: 8px;
+        margin-bottom: 36px;
+      }
+
+      .stat-item {
+        flex: 1 1 calc(50% - 8px);
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px;
+      }
+
+      .stat-num {
+        font-size: 20px;
+      }
+
+      .stat-label {
+        font-size: 11px;
+      }
+
+      .cat-grid {
+        gap: 10px;
+        margin-bottom: 36px;
+      }
+
+      .cat-card {
+        padding: 14px;
+        border-radius: 14px;
+        text-align: center;
+      }
+
+      .cat-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+      }
+
+      .cat-title {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+
+      .cat-sub {
+        font-size: 11px;
+      }
+
+      .cat-arrow {
+        display: none;
+      }
+
+      .city-chip {
+        flex: 1 1 calc(50% - 8px);
+        text-align: center;
+        padding: 10px 8px;
+        font-size: 13px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .footer-links {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .search-advanced {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+<div style="display:none;">
+  İlanUP, Türkiye ve dünya genelinde ücretsiz ilan verebileceğiniz bir platformdur.
+  Araç, emlak, elektronik ve ikinci el ürünler için ilan oluşturabilirsiniz.
+</div>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-tag" data-i18n="hero_tag">wd Dünya'nın Yeni İlan Platformu</div>
+        <h1><span data-i18n="hero_title_1">Ev ve Araç İlanları</span><br><span style="color:var(--accent)"
+            data-i18n="hero_title_2">Sahte Yok, Hızlı Bul</span></h1>
+        <p data-i18n="hero_desc">Tüm Dünya'dan gerçek ilanlar. Onaylı satıcılar, kolay arama, ücretsiz ilan verme.</p>
+        <div class="hero-btns">
+          <a href="./pages/listings.html" class="btn btn-primary btn-lg" data-i18n="view_listings">🔍 İlanları Gör</a>
+          <a href="./pages/add-listing.html" class="btn btn-secondary btn-lg" data-i18n="post_free_listing">+ Ücretsiz
+            İlan Ver</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <!-- SEARCH -->
+      <div class="search-bar" id="searchBar">
+        <div class="search-bar-top">
+          <div class="form-group mobile-primary" style="min-width:120px">
+            <label class="form-label" data-i18n="category">KATEGORİ</label>
+            <select class="form-select" id="searchCat" onchange="onCatChange()">
+              <option value="" data-i18n="all">Tümü</option>
+              <option value="property">🏠 Emlak</option>
+              <option value="vehicle">🚗 Araç</option>
+              <option value="shopping">🛍️ Alışveriş</option>
+            </select>
+          </div>
+          <div class="form-group mobile-extra-filter" style="min-width:110px">
+            <label class="form-label" data-i18n="listing_type">İLAN TÜRÜ</label>
+            <select class="form-select" id="searchType">
+              <option value="" data-i18n="all">Tümü</option>
+              <option value="sale" data-i18n="for_sale">Satılık</option>
+              <option value="rent" data-i18n="for_rent">Kiralık</option>
+            </select>
+          </div>
+          <div class="form-group mobile-extra-filter" style="min-width:120px">
+            <label class="form-label" data-i18n="city">ŞEHİR</label>
+            <select class="form-select" id="searchCity">
+              <option value="" data-i18n="all_turkey">Tüm Türkiye</option>
+            </select>
+          </div>
+          <div class="form-group mobile-extra-filter" style="min-width:120px">
+            <label class="form-label">İLÇE</label>
+            <input class="form-input" id="searchDistrict" placeholder="Kadıköy, Mitte..."
+              oninput="updateActiveLabel()" />
+          </div>
+          <div class="form-group mobile-extra-filter" style="min-width:140px">
+            <label class="form-label">ÜLKE</label>
+            <input class="form-input" id="searchCountrySearch" placeholder="Ulke ara..."
+              oninput="filterSearchCountryOptions(this.value)" style="margin-bottom:8px" />
+            <select class="form-select" id="searchCountry" onchange="onSearchCountryChange()"></select>
+          </div>
+          <div class="form-group mobile-primary" style="flex:2;min-width:150px">
+            <label class="form-label" data-i18n="search">ARA</label>
+            <input class="form-input" id="searchQ" data-i18n-placeholder="search_placeholder"
+              placeholder="BMW, Kadıköy daire..." />
+          </div>
+        </div>
+
+        <button class="btn btn-primary mobile-home-filter-toggle" type="button" onclick="toggleHomeFilters()">
+          Filtreleri aç <span id="homeMobileFilterCount">Filtre yok</span>
+        </button>
+
+        <div class="search-filter-head"
+          style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+          <button class="search-adv-toggle" id="advToggleBtn" onclick="toggleAdvanced()">
+            <span id="advToggleIcon">▾</span> <span data-i18n="advanced_filters">Gelişmiş Filtreler</span>
+          </button>
+          <span style="font-size:12px;color:var(--text3)" id="activeFiltersLabel"></span>
+        </div>
+
+        <div class="search-advanced" id="searchAdvanced" style="display:none">
+          <div class="form-group">
+            <label class="form-label" data-i18n="min_price">MİN FİYAT</label>
+            <input class="form-input" id="searchMinPrice" type="number" placeholder="0" oninput="updateActiveLabel()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="max_price">MAK FİYAT</label>
+            <input class="form-input" id="searchMaxPrice" type="number" placeholder="∞" oninput="updateActiveLabel()" />
+          </div>
+
+          <!-- Durum filtresi -->
+          <div class="form-group">
+            <label class="form-label" data-i18n="condition">DURUM</label>
+            <select class="form-select" id="searchCondition" onchange="updateActiveLabel()">
+              <option value="" data-i18n="all">Tümü</option>
+              <option value="new" data-i18n="new">Sıfır</option>
+              <option value="used" data-i18n="used">İkinci El</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+            <input type="checkbox" id="searchNegotiable" onchange="updateActiveLabel()"
+              style="width:16px;height:16px;accent-color:var(--accent)" />
+            <label for="searchNegotiable" style="font-size:13px;cursor:pointer;color:var(--text2)"
+              data-i18n="negotiable">Pazarlıklı</label>
+          </div>
+
+          <!-- Araç filtreleri -->
+          <div class="vehicle-filters" id="vehicleFilters">
+            <div class="advanced-section-head">
+              <div class="advanced-section-title">Araç filtreleri</div>
+              <div class="advanced-section-note">Marka, model, yıl, km ve teknik özellikler</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="brand">MARKA</label>
+              <select class="form-select" id="searchBrand" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all_brands">Tüm Markalar</option>
+                <option>Toyota</option>
+                <option>Volkswagen</option>
+                <option>Ford</option>
+                <option>Renault</option>
+                <option>BMW</option>
+                <option>Mercedes-Benz</option>
+                <option>Audi</option>
+                <option>Hyundai</option>
+                <option>Kia</option>
+                <option>Peugeot</option>
+                <option>Fiat</option>
+                <option>Honda</option>
+                <option>Nissan</option>
+                <option>Dacia</option>
+                <option>Opel</option>
+                <option>Chevrolet</option>
+                <option>Tesla</option>
+                <option>Volvo</option>
+                <option>Skoda</option>
+                <option>Mazda</option>
+                <option>Citroen</option>
+                <option>Porsche</option>
+                <option>Lexus</option>
+                <option>Jaguar</option>
+                <option>Land Rover</option>
+                <option>Jeep</option>
+                <option>Subaru</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">MODEL</label>
+              <input class="form-input" id="searchModel" placeholder="Corolla, F30..." oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">PLAKA İLİ</label>
+              <input class="form-input" id="searchPlateCity" placeholder="Istanbul, Berlin..."
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="fuel_type">YAKIT</label>
+              <select class="form-select" id="searchFuel" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="benzin" data-i18n="gasoline">Benzin</option>
+                <option value="dizel" data-i18n="diesel">Dizel</option>
+                <option value="lpg" data-i18n="lpg">LPG</option>
+                <option value="hibrit" data-i18n="hybrid">Hibrit</option>
+                <option value="elektrik" data-i18n="electric">Elektrik</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="transmission">VİTES</label>
+              <select class="form-select" id="searchTrans" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="manuel" data-i18n="manual">Manuel</option>
+                <option value="otomatik" data-i18n="automatic">Otomatik</option>
+                <option value="yarı-otomatik" data-i18n="semi_auto">Yarı Otomatik</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="color">RENK</label>
+              <select class="form-select" id="searchColor" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="siyah" data-i18n="black">Siyah</option>
+                <option value="beyaz" data-i18n="white">Beyaz</option>
+                <option value="gri" data-i18n="gray">Gri</option>
+                <option value="gümüş" data-i18n="silver">Gümüş</option>
+                <option value="kırmızı" data-i18n="red">Kırmızı</option>
+                <option value="mavi" data-i18n="blue">Mavi</option>
+                <option value="yeşil" data-i18n="green">Yeşil</option>
+                <option value="sarı" data-i18n="yellow">Sarı</option>
+                <option value="kahverengi" data-i18n="brown">Kahverengi</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="body_type">KASA TİPİ</label>
+              <select class="form-select" id="searchBodyType" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="sedan" data-i18n="sedan">Sedan</option>
+                <option value="hatchback" data-i18n="hatchback">Hatchback</option>
+                <option value="suv" data-i18n="suv">SUV</option>
+                <option value="coupe" data-i18n="coupe">Coupe</option>
+                <option value="cabriolet" data-i18n="cabrio">Cabrio</option>
+                <option value="minivan" data-i18n="minivan">Minivan</option>
+                <option value="pickup" data-i18n="pickup">Pickup</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="drivetrain">ÇEKİŞ</label>
+              <select class="form-select" id="searchDrivetrain" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="fwd" data-i18n="fwd">Önden Çekiş</option>
+                <option value="rwd" data-i18n="rwd">Arkadan İtiş</option>
+                <option value="awd" data-i18n="awd">AWD</option>
+                <option value="4wd" data-i18n="4wd">4WD</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="min_year">MİN YIL</label>
+              <input class="form-input" id="searchMinYear" type="number" placeholder="2010"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="max_year">MAK YIL</label>
+              <input class="form-input" id="searchMaxYear" type="number" placeholder="2025"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MİN KM</label>
+              <input class="form-input" id="searchMinKm" type="number" placeholder="0" oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="max_km">MAK KM</label>
+              <input class="form-input" id="searchMaxKm" type="number" placeholder="200000"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="seat_count">KOLTUK</label>
+              <select class="form-select" id="searchSeatCount" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="2">2</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="7">7</option>
+                <option value="8">8+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">MİN HP</label>
+              <input class="form-input" id="searchMinHP" type="number" placeholder="100"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MAK HP</label>
+              <input class="form-input" id="searchMaxHP" type="number" placeholder="500"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MİN CC</label>
+              <input class="form-input" id="searchMinCC" type="number" placeholder="1200"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MAK CC</label>
+              <input class="form-input" id="searchMaxCC" type="number" placeholder="3000"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchWarranty" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchWarranty" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="warranty_yes">Garantili</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchNoAccident" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchNoAccident" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="no_accident">Kazasız</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchNoPaint" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchNoPaint" style="font-size:13px;cursor:pointer;color:var(--text2)">Boyasız</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchTradeIn" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchTradeIn" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="trade_in">Takas</label>
+            </div>
+          </div>
+
+          <div class="property-filters" id="propertyFilters">
+            <div class="advanced-section-head">
+              <div class="advanced-section-title">Emlak filtreleri</div>
+              <div class="advanced-section-note">Alan, oda, kat, tapu ve site özellikleri</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="property_type">EMLAK TİPİ</label>
+              <select class="form-select" id="searchPropertyType" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="daire" data-i18n="apartment">Daire</option>
+                <option value="villa" data-i18n="villa">Villa</option>
+                <option value="arsa" data-i18n="land">Arsa</option>
+                <option value="isyeri" data-i18n="commercial">İşyeri</option>
+                <option value="residence" data-i18n="residence">Rezidans</option>
+                <option value="müstakil" data-i18n="detached">Müstakil</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="room_count">ODA SAYISI</label>
+              <select class="form-select" id="searchRoom" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="1+0" data-i18n="studio">Stüdyo</option>
+                <option value="1+1">1+1</option>
+                <option value="2+1">2+1</option>
+                <option value="3+1">3+1</option>
+                <option value="4+1">4+1</option>
+                <option value="5+1">5+1+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="heating_type">ISITMA</label>
+              <select class="form-select" id="searchHeating" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="dogalgaz" data-i18n="heating_natural_gas">Doğalgaz</option>
+                <option value="kombi" data-i18n="heating_combi">Kombi</option>
+                <option value="merkezi" data-i18n="heating_central">Merkezi</option>
+                <option value="soba" data-i18n="heating_stove">Soba</option>
+                <option value="klima" data-i18n="heating_ac">Klima</option>
+                <option value="yerden" data-i18n="heating_floor">Yerden Isıtma</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="min_area">MİN m²</label>
+              <input class="form-input" id="searchMinArea" type="number" placeholder="50"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="max_area">MAK m²</label>
+              <input class="form-input" id="searchMaxArea" type="number" placeholder="∞"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="building_age">BİNA YAŞI</label>
+              <select class="form-select" id="searchBuildingAge" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="5">0-5</option>
+                <option value="10">5-10</option>
+                <option value="20">10-20</option>
+                <option value="30">20+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="deed_type">TAPU</label>
+              <select class="form-select" id="searchDeed" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="kat_mulkiyeti" data-i18n="deed_condominium">Kat Mülkiyeti</option>
+                <option value="kat_irtifaki" data-i18n="deed_easement">Kat İrtifakı</option>
+                <option value="hisseli" data-i18n="deed_shared">Hisseli</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="facing">CEPHE</label>
+              <select class="form-select" id="searchFacing" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="kuzey" data-i18n="north">Kuzey</option>
+                <option value="güney" data-i18n="south">Güney</option>
+                <option value="doğu" data-i18n="east">Doğu</option>
+                <option value="batı" data-i18n="west">Batı</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="parking_type">OTOPARK</label>
+              <select class="form-select" id="searchParking" onchange="updateActiveLabel()">
+                <option value="" data-i18n="all">Tümü</option>
+                <option value="acik" data-i18n="parking_open">Açık</option>
+                <option value="kapali" data-i18n="parking_closed">Kapalı</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchFurnished" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchFurnished" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="furnished">Eşyalı</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchCreditEligible" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchCreditEligible" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="credit_eligible">Krediye Uygun</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchElevator" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchElevator" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="elevator">Asansör</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchBalcony" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchBalcony" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="balcony">Balkon</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchPool" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchPool" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="pool">Havuz</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchSecurity" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchSecurity" style="font-size:13px;cursor:pointer;color:var(--text2)"
+                data-i18n="security">Güvenlik</label>
+            </div>
+            <div class="form-group">
+              <label class="form-label">MİN KAT</label>
+              <input class="form-input" id="searchMinFloor" type="number" placeholder="0"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MAK KAT</label>
+              <input class="form-input" id="searchMaxFloor" type="number" placeholder="20"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MİN BRÜT m²</label>
+              <input class="form-input" id="searchMinGrossArea" type="number" placeholder="60"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">MAK BRÜT m²</label>
+              <input class="form-input" id="searchMaxGrossArea" type="number" placeholder="∞"
+                oninput="updateActiveLabel()" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchGarden" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchGarden" style="font-size:13px;cursor:pointer;color:var(--text2)">Bahçe</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchGarage" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchGarage" style="font-size:13px;cursor:pointer;color:var(--text2)">Garaj</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchExchange" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchExchange" style="font-size:13px;cursor:pointer;color:var(--text2)">Takas Kabul</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchWithinSite" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchWithinSite" style="font-size:13px;cursor:pointer;color:var(--text2)">Site İçi</label>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:18px">
+              <input type="checkbox" id="searchSmartHome" onchange="updateActiveLabel()"
+                style="width:16px;height:16px;accent-color:var(--accent)" />
+              <label for="searchSmartHome" style="font-size:13px;cursor:pointer;color:var(--text2)">Akıllı Ev</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-bar-actions">
+          <button class="btn btn-outline btn-sm" onclick="clearSearch()" id="clearSearchBtn" style="display:none"
+            data-i18n="clear">✕ Temizle</button>
+          <button class="btn btn-primary" onclick="doSearch()" style="padding:13px 32px;margin-left:auto"
+            data-i18n="search_btn">🔍 Ara</button>
+        </div>
+      </div>
+
+      <!-- STATS -->
+
+
+      <!-- CATEGORIES -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="categories">Kategoriler</h2>
+        </div>
+        <div class="cat-grid">
+          <a href="./pages/listings.html?category=property" class="cat-card property">
+            <div class="cat-icon">🏠</div>
+            <div class="cat-title" data-i18n="property">Emlak</div>
+            <div class="cat-sub" data-i18n="property_listings">Satılık ve kiralık daireler, villalar, arsalar</div>
+            <div class="cat-arrow">→</div>
+          </a>
+          <a href="./pages/listings.html?category=vehicle" class="cat-card vehicle">
+            <div class="cat-icon">🚗</div>
+            <div class="cat-title" data-i18n="vehicle">Araç</div>
+            <div class="cat-sub" data-i18n="vehicle_listings">İkinci el arabalar, motosikletler, ticari araçlar</div>
+            <div class="cat-arrow">→</div>
+          </a>
+          <a href="./pages/listings.html?category=shopping" class="cat-card shopping">
+            <div class="cat-icon">🛍️</div>
+            <div class="cat-title">Alışveriş</div>
+            <div class="cat-sub">İkinci el ve sıfır elektronik, beyaz eşya, giyim, mobilya</div>
+            <div class="cat-arrow">→</div>
+          </a>
+        </div>
+      </div>
+
+      <!-- LATEST LISTINGS -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="latest_listings">Son İlanlar</h2>
+          <a href="./pages/listings.html" class="btn btn-secondary btn-sm" data-i18n="view_all">Tümünü Gör →</a>
+        </div>
+        <div class="listings-grid" id="latestListings">
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+          <div class="skeleton" style="height:280px;border-radius:16px"></div>
+        </div>
+      </div>
+
+      <!-- CITIES -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="search_by_city">Şehre Göre Ara</h2>
+        </div>
+        <div class="cities-grid" id="citiesGrid"></div>
+      </div>
+
+      <!-- HOW IT WORKS -->
+      <div class="section">
+        <div class="section-header"
+          style="justify-content:center;text-align:center;flex-direction:column;gap:6px;margin-bottom:36px">
+          <h2 class="section-title" data-i18n="how_it_works">Nasıl Çalışır?</h2>
+          <p style="color:var(--text3);font-size:15px" data-i18n="three_steps">3 adımda ücretsiz ilan ver</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h3 data-i18n="step1_title">Üye Ol</h3>
+            <p data-i18n="step1_desc">Hızlıca kayıt ol, telefon ile doğrula. Tamamen ücretsiz.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h3 data-i18n="step2_title">İlan Ver</h3>
+            <p data-i18n="step2_desc">Fotoğraf ekle, fiyat yaz, konum seç. 2 dakikada yayında.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h3 data-i18n="step3_title">Alıcıyla Buluş</h3>
+            <p data-i18n="step3_desc">Onaylı kullanıcılar seni arar. Güvenli iletişim, gerçek alıcılar.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span data-i18n="copyright">© 2024 İlanUP – Tüm hakları saklıdır</span>
+      <div class="footer-links">
+        <a href="#" data-i18n="about">Hakkımızda</a>
+        <a href="#" data-i18n="privacy">Gizlilik</a>
+        <a href="#" data-i18n="terms">Kullanım Koşulları</a>
+        <a href="#" data-i18n="contact">İletişim</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, formatPrice, timeAgo, imgOrPlaceholder, getListingUrl, cacheListingForDetail, escapeHtml, escapeAttr } from "/js/api.js";
+    import { initI18n, t, translatePage, formatCurrency } from "/js/i18n.js";
+    import { buildCountryOptions, getCurrentRegion, getRegionCities, getRegionCurrency, convertPrice, initExchangeRates, isWorldRegion } from "/js/regions.js";
+
+    await initI18n();
+    await initExchangeRates();
+    document.getElementById("navContainer").innerHTML = renderNav("home");
+    translatePage();
+    const region = getCurrentRegion();
+    const regionCurrency = getRegionCurrency(region);
+    const listingCache = new Map();
+    let searchRegion = region;
+
+    function priceHtml(price, originalCurrency) {
+      const cur = originalCurrency || "TRY";
+      if (cur === regionCurrency) return formatPrice(price, cur);
+      const converted = convertPrice(price, cur, regionCurrency);
+      return formatPrice(converted, regionCurrency);
+    }
+
+
+
+    function renderSearchCountryOptions(query = "") {
+      const sel = document.getElementById("searchCountry");
+      if (!sel) return;
+      sel.innerHTML = buildCountryOptions(searchRegion, { includeWorld: true, query });
+      if (sel.value) searchRegion = sel.value;
+    }
+
+    async function loadCities(countryCode = region, updateCityGrid = true) {
+      try {
+        const cities = await getRegionCities(countryCode);
+        if (updateCityGrid) {
+          const top = cities.slice(0, 12);
+          const countryQuery = isWorldRegion(countryCode) ? "" : `country=${encodeURIComponent(countryCode)}&`;
+          const grid = document.getElementById("citiesGrid");
+          grid.innerHTML = top.map(c =>
+            `<a href="./pages/listings.html?${countryQuery}city=${encodeURIComponent(c)}" class="city-chip">${escapeHtml(c)}</a>`
+          ).join("") + `<a href="./pages/listings.html${isWorldRegion(countryCode) ? "" : `?country=${encodeURIComponent(countryCode)}`}" class="city-chip" style="color:var(--accent)">+ ${t("other_cities")}</a>`;
+        }
+        const sel = document.getElementById("searchCity");
+        sel.innerHTML = `<option value="">${isWorldRegion(countryCode) ? "Tum dunya" : "Tum sehirler"}</option>`;
+        cities.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
+      } catch { }
+    }
+
+    async function loadLatest() {
+      try {
+        let data;
+        try {
+          const regionQuery = isWorldRegion(region) ? "" : `&region=${encodeURIComponent(region)}`;
+          data = await apiRequest(`/listings?limit=8&sort=newest${regionQuery}`);
+          if (!data.listings || data.listings.length === 0) {
+            data = await apiRequest(`/listings?limit=8&sort=newest`);
+          }
+        } catch {
+          data = await apiRequest(`/listings?limit=8&sort=newest`);
+        }
+        const { listings } = data;
+        const grid = document.getElementById("latestListings");
+        if (!listings.length) { grid.innerHTML = `<p style="color:var(--text3)">${t("no_listings")}</p>`; return; }
+        listingCache.clear();
+        grid.innerHTML = listings.map(l => {
+          const cacheKey = encodeURIComponent(l._id || l.id || l.slug || "");
+          const listingUrl = escapeAttr(getListingUrl(l));
+          const listingType = l.listingType === "rent" ? "rent" : "sale";
+          const listingTitle = escapeHtml(l.title || "");
+          const city = escapeHtml(l.city || "");
+          const district = escapeHtml(l.district || "");
+          listingCache.set(cacheKey, l);
+          return `
+          <a href="${listingUrl}" data-listing-key="${escapeAttr(cacheKey)}">
+            <div class="listing-card-img">
+              ${imgOrPlaceholder(l.images, l.category)}
+              <span class="listing-badge badge-${listingType}">${listingType === "sale" ? t("for_sale") : t("for_rent")}</span>
+              ${l.featured ? '<span class="listing-badge badge-featured" style="top:10px;right:10px;left:auto">⭐</span>' : ""}
+            </div>
+            <div class="listing-card-body">
+              <div class="listing-card-price">${priceHtml(l.price, l.currency)}</div>
+              <div class="listing-card-title">${listingTitle}</div>
+              <div class="listing-card-meta">
+                <span>📍 ${city} / ${district}</span>
+                <span>🕐 ${timeAgo(l.createdAt)}</span>
+              </div>
+            </div>
+          </a>
+        `;
+        }).join("");
+      } catch (e) {
+        document.getElementById("latestListings").innerHTML = `<p style="color:var(--text3)">${t("connection_error_desc")}</p>`;
+      }
+    }
+
+    window.onCatChange = function () {
+      const cat = document.getElementById("searchCat").value;
+      const vf = document.getElementById("vehicleFilters");
+      const pf = document.getElementById("propertyFilters");
+      if (vf) vf.classList.toggle("active", cat === "vehicle");
+      if (pf) pf.classList.toggle("active", cat === "property");
+      updateActiveLabel();
+    };
+
+    window.filterSearchCountryOptions = function (value) {
+      renderSearchCountryOptions(value);
+    };
+
+    window.onSearchCountryChange = async function () {
+      searchRegion = document.getElementById("searchCountry").value || region;
+      document.getElementById("searchCity").value = "";
+      document.getElementById("searchDistrict").value = "";
+      await loadCities(searchRegion, false);
+      updateActiveLabel();
+    };
+
+    window.toggleAdvanced = function () {
+      const panel = document.getElementById("searchAdvanced");
+      const icon = document.getElementById("advToggleIcon");
+      const open = panel.style.display === "none";
+      panel.style.display = open ? "grid" : "none";
+      icon.textContent = open ? "▴" : "▾";
+    };
+
+    window.toggleHomeFilters = function () {
+      const bar = document.getElementById("searchBar");
+      const btn = document.querySelector(".mobile-home-filter-toggle");
+      const open = !bar.classList.contains("filters-open");
+      bar.classList.toggle("filters-open", open);
+      if (btn) btn.firstChild.textContent = open ? "Filtreleri kapat " : "Filtreleri aç ";
+    };
+
+    window.updateActiveLabel = function () {
+      const fields = ["searchDistrict", "searchMinPrice", "searchMaxPrice", "searchBrand", "searchModel", "searchFuel", "searchTrans",
+        "searchPlateCity",
+        "searchMinYear", "searchMaxYear", "searchMinKm", "searchMaxKm", "searchRoom", "searchMinArea", "searchMaxArea",
+        "searchCondition", "searchColor", "searchBodyType", "searchPropertyType", "searchHeating",
+        "searchDrivetrain", "searchSeatCount", "searchBuildingAge", "searchDeed", "searchFacing", "searchParking",
+        "searchMinHP", "searchMaxHP", "searchMinCC", "searchMaxCC", "searchMinFloor", "searchMaxFloor",
+        "searchMinGrossArea", "searchMaxGrossArea"];
+      let count = 0;
+      fields.forEach(id => { const el = document.getElementById(id); if (el && el.value) count++; });
+      if (searchRegion && searchRegion !== region && !isWorldRegion(searchRegion)) count++;
+      const checkboxes = ["searchFurnished", "searchCreditEligible", "searchNegotiable", "searchWarranty",
+        "searchNoAccident", "searchNoPaint", "searchTradeIn", "searchElevator", "searchBalcony", "searchPool", "searchSecurity",
+        "searchGarden", "searchGarage", "searchExchange", "searchWithinSite", "searchSmartHome"];
+      checkboxes.forEach(id => { if (document.getElementById(id)?.checked) count++; });
+      const label = document.getElementById("activeFiltersLabel");
+      const mobileLabel = document.getElementById("homeMobileFilterCount");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      if (count > 0) {
+        label.textContent = t("filters_active", { count });
+        if (mobileLabel) mobileLabel.textContent = `${count} aktif`;
+        clearBtn.style.display = "inline-flex";
+      } else {
+        label.textContent = "";
+        if (mobileLabel) mobileLabel.textContent = "Filtre yok";
+        clearBtn.style.display = "none";
+      }
+    };
+
+    window.clearSearch = function () {
+      const ids = ["searchDistrict", "searchMinPrice", "searchMaxPrice", "searchBrand", "searchModel", "searchFuel", "searchTrans",
+        "searchPlateCity",
+        "searchMinYear", "searchMaxYear", "searchMinKm", "searchMaxKm", "searchRoom", "searchMinArea", "searchMaxArea", "searchQ",
+        "searchCondition", "searchColor", "searchBodyType", "searchPropertyType", "searchHeating",
+        "searchDrivetrain", "searchSeatCount", "searchBuildingAge", "searchDeed", "searchFacing", "searchParking",
+        "searchMinHP", "searchMaxHP", "searchMinCC", "searchMaxCC", "searchMinFloor", "searchMaxFloor",
+        "searchMinGrossArea", "searchMaxGrossArea"];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.getElementById("searchCat").value = "";
+      document.getElementById("searchType").value = "";
+      document.getElementById("searchCity").value = "";
+      document.getElementById("searchCountrySearch").value = "";
+      document.getElementById("searchBar")?.classList.remove("filters-open");
+      searchRegion = region;
+      renderSearchCountryOptions();
+      loadCities(searchRegion, false);
+      const cbs = ["searchFurnished", "searchCreditEligible", "searchNegotiable", "searchWarranty",
+        "searchNoAccident", "searchNoPaint", "searchTradeIn", "searchElevator", "searchBalcony", "searchPool", "searchSecurity",
+        "searchGarden", "searchGarage", "searchExchange", "searchWithinSite", "searchSmartHome"];
+      cbs.forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
+      onCatChange();
+      updateActiveLabel();
+    };
+
+    window.doSearch = function () {
+      const params = new URLSearchParams();
+      const vals = {
+        category: document.getElementById("searchCat")?.value,
+        country: document.getElementById("searchCountry")?.value,
+        city: document.getElementById("searchCity")?.value,
+        district: document.getElementById("searchDistrict")?.value,
+        search: document.getElementById("searchQ")?.value,
+        listingType: document.getElementById("searchType")?.value,
+        minPrice: document.getElementById("searchMinPrice")?.value,
+        maxPrice: document.getElementById("searchMaxPrice")?.value,
+        condition: document.getElementById("searchCondition")?.value,
+        brand: document.getElementById("searchBrand")?.value,
+        model: document.getElementById("searchModel")?.value,
+        plateCity: document.getElementById("searchPlateCity")?.value,
+        fuelType: document.getElementById("searchFuel")?.value,
+        transmission: document.getElementById("searchTrans")?.value,
+        color: document.getElementById("searchColor")?.value,
+        bodyType: document.getElementById("searchBodyType")?.value,
+        tractionType: document.getElementById("searchDrivetrain")?.value,
+        seatCount: document.getElementById("searchSeatCount")?.value,
+        minYear: document.getElementById("searchMinYear")?.value,
+        maxYear: document.getElementById("searchMaxYear")?.value,
+        minKm: document.getElementById("searchMinKm")?.value,
+        maxKm: document.getElementById("searchMaxKm")?.value,
+        minHP: document.getElementById("searchMinHP")?.value,
+        maxHP: document.getElementById("searchMaxHP")?.value,
+        minCC: document.getElementById("searchMinCC")?.value,
+        maxCC: document.getElementById("searchMaxCC")?.value,
+        propertyType: document.getElementById("searchPropertyType")?.value,
+        roomCount: document.getElementById("searchRoom")?.value,
+        minArea: document.getElementById("searchMinArea")?.value,
+        maxArea: document.getElementById("searchMaxArea")?.value,
+        minGrossArea: document.getElementById("searchMinGrossArea")?.value,
+        maxGrossArea: document.getElementById("searchMaxGrossArea")?.value,
+        minFloor: document.getElementById("searchMinFloor")?.value,
+        maxFloor: document.getElementById("searchMaxFloor")?.value,
+        heatingType: document.getElementById("searchHeating")?.value,
+        maxBuildingAge: document.getElementById("searchBuildingAge")?.value,
+        deed: document.getElementById("searchDeed")?.value,
+        facing: document.getElementById("searchFacing")?.value,
+        parkingType: document.getElementById("searchParking")?.value,
+      };
+      const selectedCategory = vals.category;
+      if (isWorldRegion(vals.country)) delete vals.country;
+      if (selectedCategory !== "vehicle") {
+        ["brand", "model", "plateCity", "fuelType", "transmission", "color", "bodyType", "tractionType", "seatCount", "minYear", "maxYear", "minKm", "maxKm", "minHP", "maxHP", "minCC", "maxCC"].forEach(k => delete vals[k]);
+      }
+      if (selectedCategory !== "property") {
+        ["propertyType", "roomCount", "minArea", "maxArea", "minGrossArea", "maxGrossArea", "minFloor", "maxFloor", "heatingType", "maxBuildingAge", "deed", "facing", "parkingType"].forEach(k => delete vals[k]);
+      }
+      Object.entries(vals).forEach(([k, v]) => { if (v) params.set(k, v); });
+      if (document.getElementById("searchNegotiable")?.checked) params.set("negotiable", "true");
+      if (selectedCategory === "vehicle") {
+        if (document.getElementById("searchWarranty")?.checked) params.set("warranty", "true");
+        if (document.getElementById("searchNoAccident")?.checked) params.set("hasAccident", "false");
+        if (document.getElementById("searchNoPaint")?.checked) params.set("hasPaint", "false");
+        if (document.getElementById("searchTradeIn")?.checked) params.set("isTradeIn", "true");
+      }
+      if (selectedCategory === "property") {
+        if (document.getElementById("searchFurnished")?.checked) params.set("furnished", "true");
+        if (document.getElementById("searchCreditEligible")?.checked) params.set("creditEligible", "true");
+        if (document.getElementById("searchElevator")?.checked) params.set("elevator", "true");
+        if (document.getElementById("searchBalcony")?.checked) params.set("balcony", "true");
+        if (document.getElementById("searchPool")?.checked) params.set("pool", "true");
+        if (document.getElementById("searchSecurity")?.checked) params.set("securitySystem", "true");
+        if (document.getElementById("searchGarden")?.checked) params.set("garden", "true");
+        if (document.getElementById("searchGarage")?.checked) params.set("garage", "true");
+        if (document.getElementById("searchExchange")?.checked) params.set("exchangeAccepted", "true");
+        if (document.getElementById("searchWithinSite")?.checked) params.set("withinSite", "true");
+        if (document.getElementById("searchSmartHome")?.checked) params.set("smartHome", "true");
+      }
+      window.location.href = `./pages/listings.html?${params.toString()}`;
+    };
+
+    document.getElementById("searchQ").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest("[data-listing-key]");
+      if (!link) return;
+      cacheListingForDetail(listingCache.get(link.dataset.listingKey));
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      window.location.assign(link.href);
+    });
+
+
+    renderSearchCountryOptions();
+    loadCities();
+    loadLatest();
+  </script>
+</body>
+
+</html>

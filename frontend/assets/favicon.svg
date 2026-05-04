@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFA726"/>
+      <stop offset="100%" stop-color="#E65100"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#1a2332"/>
+  <!-- U shape -->
+  <path d="M16 16 v22 c0 10 7 14 16 14 s16-4 16-14 v-6 l-9 0 v6 c0 5-3 6-7 6 s-7-1-7-6 v-22z" fill="url(#g)"/>
+  <!-- Arrow head -->
+  <polygon points="48,24 40,34 44,34 44,16 52,16 52,34 56,34" fill="url(#g)"/>
+</svg>

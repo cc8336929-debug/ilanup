@@ -1,0 +1,227 @@
+İlanUP Platformu İnceleme Raporu
+Bu rapor, tarafınızdan gönderilen ilan‑platform – Kopya (3) – Kopya.zip arşivinin ayrıntılı
+incelenmesi sonucunda hazırlanmıştır. Hem backend hem de frontend katmanları incelenmiş,
+dosyaların yapısı ve önemli kod parçaları kontrol edilmiştir. Ayrıca 2026 yılında Türkiye’de popüler olan
+ilan platformlarının sunduğu özellikler ve güvenlik pratikleri araştırılarak platformun eksik veya
+geliştirilebilecek yönleri belirlenmiştir.
+1 Proje yapısı ve mevcut fonksiyonlar
+1.1 Dosya ve katman yapısı
+Backend –  backend dizini Node.js (Express) ve MongoDB kullanılarak
+yapılandırılmıştır.  package.json dosyasında Express, Mongoose, bcryptjs, jsonwebtoken,
+multer ve socket.io gibi bağımlılıklar tanımlıdır.  src dizini altında router’lar, modeller,
+middleware’ler ve yardımcı fonksiyonlar yer alır.  server.js dosyasında HTTP sunucusu ve
+socket.io kurulumu yapılmıştır.
+Frontend –  frontend dizini Vanilla JS, HTML ve CSS ile oluşturulmuştur. PWA desteği için
+manifest.json ve sw.js (servis işçi) dosyaları mevcuttur.  js/api.js dosyası API
+çağrılarını ve yerel depolama (demo mod) mantığını içerir.  pages dizini altında kayıt, giriş, ilan
+ekleme/düzenleme, ilan detay, favoriler, mesajlar, admin paneli ve profil gibi çok sayıda
+HTML sayfası yer alır.
+İ18n desteği –  locales dizininde tr.json , en.json , de.json vb. çeviri dosyaları
+bulunur. Bu sayede platformun arayüzü çoklu dil destekli olarak tasarlanmıştır.
+Demo mod – Frontend tarafında backend çalışmıyorken bile site kullanılabilsin diye demo mod
+yerleştirilmiştir.  api.js dosyasında LOCAL_LISTINGS_KEY isimli bir anahtar ile yerel ilanlar
+localStorage üzerinde saklanır; filtreleme ve sıralama işlemleri tamamen tarayıcıda yapılır.
+Bu yaklaşım, backend kurulumunda sorun yaşayan kullanıcıların platformu test etmesine izin
+verir.
+1.2 Mevcut özellikler
+Backend ve frontend dosyalarının incelenmesi sonucu platformun aşağıdaki temel özellikleri sunduğu
+görülmüştür:
+Katman Uygulanan özellikler
+Kullanıcı
+tarafı
+• JWT tabanlı kayıt/giriş ve şifre değiştirme. • Emlak veya araç için ilan verme; max 10
+fotoğraf yükleme. • İlanlara filtreleme (şehir, fiyat aralığı, km, yıl, yakıt, vites, m² vb.) ve
+listeleme. • İlan detayı sayfasında iletişim bilgisi; telefon numarasını gizleme
+imkanı. • Favorilere ekle/çıkar ve favorilerim sayfası. • Kullanıcılar arası sohbet ve
+anlık mesajlaşma (socket.io). • Profil güncelleme ve parola değişimi. • İlanlarım
+sayfası ve ilan düzenleme/silme. • İlan şikayet etme özelliği.
+Admin
+paneli
+• Genel dashboard ve istatistikler. • Yeni ilanları onaylama/ret etme ve öne
+çıkarma. • Kullanıcı yönetimi ve banlama. • Şikayet yönetimi.
+•
+•
+•
+•
+1
+Çok sayıda filtre parametresi desteklenmiştir. Örneğin araç ilanlarında marka, model, yıl aralığı, km
+aralığı, motor hacmi, güç, yakıt tipi, vites tipi ve boya/hasar durumları gibi filtreler kullanılabilir. Emlak
+ilanlarında net alan, brüt alan, oda sayısı, bina yaşı, kat, toplam kat sayısı, ısıtma tipi, tapu durumu,
+balkon, asansör, otopark, havuz, güvenlik sistemi ve akıllı ev gibi onlarca özellik sorgulanabilir. Bu
+kapsam, sektördeki büyük sitelerdeki gelişmiş filtreleme imkânıyla benzerdir.
+1.3 Kod kalitesi ve mimarisi
+Mongoose modelleri temiz ve modülerdir.  Listing.js modeli emlak ve araç için ayrı alt
+nesneler ( propertyDetails ve vehicleDetails ) tanımlar ve alanların varsayılan değerleri
+belirlenir.
+Router katmanı ( listing.routes.js , auth.routes.js , admin.routes.js vb.)
+parametre doğrulama ve veri temizlemeyi normalize* fonksiyonlarıyla gerçekleştirir. İlan
+eklerken başlık, şehir ve zaman damgasından benzersiz bir slug üretilir; ilan güncellenirken de
+slug yeniden oluşturulur.
+Socket.io entegrasyonu ile kullanıcı bazlı oda mantığı kurulmuş; kullanıcı giriş yaptıktan sonra
+kendi odasına katılır ve yazıyor/durduruyor olayları sunucu tarafından diğer kullanıcıya iletilir.
+Service worker basit bir önbellek stratejisi kullanır (ağ öncelikli). Ağ hatası durumunda önceden
+önbelleğe alınan dosyalar servisten yüklenir ( sw.js ).
+2 Tespit edilen eksikler veya geliştirilebilecek alanlar
+2.1 Güvenlik ve performans konuları
+Helmet ve rate‑limit eksikliği – Backend kodunda cors ve JSON parse middleware’lerinin
+kullanıldığı görülse de, üretim ortamları için Express’in önerdiği güvenlik uygulamalarından
+bazıları uygulanmamış. Express ekibi, üretimde TLS kullanımının yanında Helmet ile HTTP
+başlıklarını sertleştirmeyi, saldırıları azaltmak için oturum çerezlerini güvenli ayarlamayı ve
+brute‑force saldırılarını engellemek için rate‑limit uygulanmasını tavsiye etmektedir . Yapılan
+incelemede helmet veya express-rate-limit modüllerinin kurulu olmadığı ve
+app.disable('x‑powered‑by') gibi fingerprint azaltıcı ayarların yapılmadığı
+görüldü. Dolayısıyla bu modüllerin eklenmesi, şifre sıfırlama gibi kritik endpoint’lere hız sınırı
+konulması ve çerezlerin httpOnly , secure bayrakları ile ayarlanması önerilir.
+Girdi doğrulama / sanitizasyon – Kullanıcıdan gelen veriler normalize* fonksiyonlarıyla
+kısmen temizleniyor, ancak global bir girdi sanitizasyonu (örneğin express-validator ,
+validator.js veya mongo-sanitize ) yok. Express’in güvenlik rehberinde “kullanıcı
+girdisine güvenmeyin” uyarısı yapılmış ve açık yönlendirmelerin engellenmesi gerektiği
+vurgulanmıştır . Özellikle dosya yükleme (Multer) ve arama parametrelerinde XSS/NoSQL
+injection risklerini azaltmak için ek kontroller ve sanitize işlemleri yapılmalı.
+Hata mesajlarının kullanıcı dostu olmaması – Mongoose’daki unique tanımlamalarının, bir
+doğrulama değil veri tabanı indeksi tanımladığı bilinir . Kullanıcı aynı e‑posta veya slug ile
+kayıt olmaya çalıştığında, API doğrudan Mongo’nun E11000 hatasını dönebilir; bunu yakalayıp
+kullanıcıya anlaşılır bir mesaj döndürmek için mongoose-beautiful-unique-validation
+veya benzeri eklentiler kullanılabilir.
+HTTPS/TLS zorunluluğu – Uygulama sunucu olarak 3000 portunu kullanıyor; üretimde TLS
+üzerinden servis vermek gerekir. Express dokümantasyonu, hassas verilerin taşınması
+durumunda TLS kullanımını zorunlu kılar ve ücretsiz sertifika sağlayan Let’s Encrypt gibi CA’lara
+yönlendirir .
+1
+•
+•
+•
+•
+•
+2
+•
+3
+•
+4
+5
+•
+6
+2
+2.2 Fonksiyonel eksikler
+SMS doğrulama ve e‑posta bildirimleri – README dosyasında “SMS doğrulama” ve “e‑posta
+bildirimleri” sonraki adımlar olarak listelenmiş ancak backend tarafında bu fonksiyonlar henüz
+eklenmemiştir. Kullanıcı hesabının güvenliği için tek kullanımlık kod veya e‑posta doğrulama
+bağlantısı eklenmelidir. NetGSM veya Twilio benzeri servisler kullanılabilir.
+Harita entegrasyonu – Türkiye’de popüler ilan siteleri, gayrimenkul arayanların konumu harita
+üzerinde inceleyebilmesi için harita tabanlı arama sunar. Örneğin Emlakjet’in avantajları arasında
+“harita üzerinden arama” ve konut değerleme araçları vurgulanmıştır . Platformda harita
+entegrasyonu (ör. Leaflet.js veya Google Maps) eklenirse kullanıcılar ilanların konumunu görerek
+daha iyi karar verebilir.
+Fiyat analizi ve ekspertiz raporları – Arabam.com gibi otomotiv odaklı siteler, ekspertiz raporu
+ekleme, araç karşılaştırma ve fiyat analizi gibi özellikler sunar . Araç ilanlarında opsiyonel
+ekspertiz raporu yüklenmesi, aracın değerini otomatik hesaplayan bir modül (örneğin yapay zeka
+destekli) ve benzer ilanlarla karşılaştırmalı fiyat analizi eklenebilir. Bu sayede kullanıcılar aracın
+gerçek değeri hakkında fikir sahibi olur.
+Premium ilan paketleri – Hürriyet Emlak gibi siteler, harita tabanlı listeleme ve ilan
+istatistiklerinin yanı sıra “Premium ilan” paketleri sunar . Platformda öne çıkarma seçeneği
+olmakla birlikte, üyelerin ücretli paketler satın alarak ilanlarını belirli süre öne çıkarması veya ana
+sayfada yer alması gibi gelir modelleri planlanabilir. Bu entegrasyon için ödeme altyapısı (ör.
+Stripe, iyzico) gerekir.
+Mobil uygulama ve push bildirimleri – Popüler ilan siteleri mobil uygulama desteği ve anlık
+bildirimlerle kullanıcıların ilgisini çeker . PWA kullanımı siteyi telefonda uygulamaya benzetse
+de, native uygulama (örn. React Native) geliştirilmesi ve push bildirimleri (Firebase Cloud
+Messaging) eklenmesi bir sonraki adım olabilir.
+Gelişmiş SEO ve başlık oluşturma – Rekabetçi platformlarda ilan başlığının
+“şehir + kategori + özellik” formatında yazılması görünürlüğü artırır . İlan oluşturma
+formunda kullanıcıya SEO uyumlu başlık önerileri sunulabilir; açıklama alanına semt, ulaşım
+noktaları ve daire özelliklerinin eklenmesi gerektiği hatırlatılabilir . Ayrıca sayfalara benzersiz
+meta description ve open graph etiketleri eklenmesi arama motoru sıralamasını
+yükseltecektir.
+Kullanıcı deneyimi iyileştirmeleri – Sitenin demo modunda bazı sayfalar tarayıcı üzerinden
+açılırken boş ekran gelebilir; bu durum genellikle CORS veya port ayarlarından
+kaynaklanır. Kullanıcının ilk kurulumda hataya düşmemesi için Başlangıç Rehberi’ndeki adımlar
+site içerisine entegre bir yardım bileşeni olarak eklenebilir. Ayrıca forms a11y açısından etiket–
+input bağlantılarına ve renk kontrastına özen gösterilmelidir.
+2.3 Küçük mantıksal hatalar veya iyileştirme önerileri
+Listing modelindeki bazı alanlar boş string olarak başlıyor – Örneğin condition
+alanının varsayılanı "" (boş) ve enum değerleri arasında boş string tanımlanmış. Aynı şekilde
+vehicleDetails.vehicleCondition varsayılanı "ikinci_el" iken vehicleDetails
+içinde seatCount gibi alanların default değeri 0 olarak tanımlanmış. Boş string yerine
+anlamlı varsayılanlar ( null veya belirtilmemiş) kullanmak, listeleme ve filtreleme işlemlerinde
+gereksiz eşleşmeleri azaltır. Ayrıca year alanına üst limit (örn. güncel yıl + 1) konulması hatalı
+girişlerin önüne geçer.
+Fotoğraf yükleme limitinin kullanıcıya bildirilmesi – Mongoose modeli en fazla 10 fotoğraf
+kabul ediyor. Frontend’de kullanıcıya yüklediği fotoğraf sayısı ve limit hakkında net bir uyarı
+verilmesi önerilir.
+Slug üretimi – Slug oluşturulurken title‑city‑timestamp formatı kullanılıyor. Timestamp
+kullanımı slug’ların benzersiz olmasını sağlasa da SEO açısından çok fayda sağlamaz. Kısa URL’ler
+•
+•
+1
+•
+7
+•
+8
+•
+9
+•
+10
+1
+•
+•
+•
+•
+3
+için uçtan tarih eklentisi kaldırılarak, benzersizliği kollayan ilave bir sayıcı veya ObjectId
+kullanmak daha temiz URL yapıları oluşturabilir. Ayrıca slug alanı için veritabanı indeksinin
+gerçekten oluşturulduğundan emin olmak gerekir; aksi takdirde test ortamında silinen indeksler
+yüzünden unique: true beklenmedik şekilde çalışmayabilir .
+Service worker önbellek listesi sınırlı –  sw.js dosyası sadece birkaç temel dosyayı önbelleğe
+alıyor. Tüm page HTML dosyaları ve JS modülleri eklenmediği için offline modda gezinme sınırlı
+kalacaktır.  ASSETS_TO_CACHE dizisini genişletmek veya Workbox kullanarak dinamik
+önbellekleme stratejileri kurmak önerilir.
+Push to dev/prod ayarları –  cors.js dosyasında CLIENT_URL ve CLIENT_ORIGINS .env
+üzerinden genişletilebiliyor. Ancak frontend resolveApiOrigin() fonksiyonu, sayfanın
+protokolünü okuyarak sadece localhost:3000 ’a bağlanmayı deniyor. Bu fonksiyon staging/
+production ortamları için konfigüre edilmezse API çağrıları yanlış adrese gidebilir. Back‑end ve
+front‑end ortam değişkenlerinin uyumlu olması gerekir.
+3 Rekabet analizi ve önerilen yeni özellikler
+Türkiye’de en popüler ilan platformları, kullanıcı deneyimini artırmak ve gelir modeli yaratmak için şu
+özellikleri vurgulamaktadır:
+Geniş kategori yelpazesi ve gelişmiş filtreleme – Sahibinden.com gibi siteler emlak, vasıta, iş,
+hizmet, ikinci el eşya ve hayvan ilanları gibi çok sayıda kategori sunar; kolay arayüz ve gelişmiş
+filtreleme sistemi ile birlikte mobil uygulama desteği sağlar . Platformunuzda şu anda emlak
+ve araç kategorileri bulunuyor; ileride iş ve hizmet ilanlarını ekleyerek kullanıcı kitlesini
+büyütebilirsiniz.
+Harita üzerinden arama ve konut değerleme araçları – Emlakjet gibi platformlar, ilanları
+harita üzerinde göstermenin yanı sıra konut değerleme araçları ve proje ilanları sunuyor
+. Leaflet.js veya Google Maps API kullanarak harita entegrasyonu yapılması ve konut/araç
+değerini gösteren basit bir “piyasa analizi” modülü eklenmesi rekabet avantajı sağlayacaktır.
+Ekspertiz raporu, araç karşılaştırma ve fiyat analizi – Arabam.com uzmanlık raporları, araç
+karşılaştırması ve fiyat analizi özellikleriyle öne çıkmaktadır . Kullanıcıların ilanlarına ekspertiz
+raporu ekleyebilmesi ve benzer ilanlarla otomatik fiyat karşılaştırması yapabilmesi, güveni ve
+satış hızını artırabilir.
+Premium ilan paketleri ve ilan istatistikleri – Hürriyet Emlak gibi siteler premium paketler,
+harita tabanlı listeleme ve detaylı ilan istatistikleri sunar . Öne çıkarma özelliği mevcut; ancak
+çeşitli paketler (örn. ana sayfa slider, kategori başı, highlight) ve istatistik raporları
+(görüntülenme sayısı, favorilere eklenme, mesaj sayısı vb.) eklemek yeni gelir kalemleri yaratır.
+Ücretsiz ilan verme ve hızlı onay süreci – SahibineBak.com ücretsiz ilan vermenin yanı sıra hızlı
+onay süreciyle öne çıkmaktadır . Platformunuzda ilan onay süreçlerini otomatikleştirmek (ör.
+makine öğrenmesiyle spam tespiti) moderasyon yükünü azaltabilir.
+Bu özellikler, platformunuzu piyasadaki büyük oyuncularla rekabet edebilecek hale getirmek için yol
+gösterici olabilir.
+4 Sonuç ve öneriler
+Arşivde bulunan İlanUP projesi, emlak ve araç ilanları için kapsamlı bir altyapı sunuyor. Backend
+tarafında JWT ile kimlik doğrulama, Socket.io ile anlık mesajlaşma, gelişmiş filtreleme ve admin paneli
+gibi önemli modüller tamamlanmış. Frontend tarafı modern bir tasarıma ve çoklu dil desteğine sahip;
+demo mod sayesinde backend kurulmasa bile temel fonksiyonlar denenebiliyor.
+4
+•
+•
+•
+9
+•
+1
+•
+7
+•
+8
+•
+11
+4
+Ancak, platformun üretime alınmadan önce bazı kritik eksikleri giderilmelidir. Express güvenlik 

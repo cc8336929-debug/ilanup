@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Paneli – İlanUP</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <style>
+    .admin-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 68px); }
+    .admin-sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 24px 16px; }
+    .admin-sidebar h3 { font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; padding: 0 8px; }
+    .admin-nav a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text2); transition: all .15s; margin-bottom: 2px; cursor: pointer; }
+    .admin-nav a:hover, .admin-nav a.active { background: var(--bg3); color: var(--text); }
+    .admin-content { padding: 32px; overflow: auto; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
+    .stat-card .num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); }
+    .stat-card .lbl { font-size: 13px; color: var(--text3); margin-top: 4px; }
+    .admin-table { width: 100%; border-collapse: collapse; }
+    .admin-table th { text-align: left; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+    .admin-table tr:hover td { background: rgba(255,255,255,.02); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    @media (max-width: 768px) {
+      .admin-layout { grid-template-columns: 1fr; min-height: auto; }
+      .admin-sidebar {
+        display: block;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 12px 10px;
+        position: sticky;
+        top: 60px;
+        z-index: 80;
+      }
+      .admin-sidebar h3 { display: none; }
+      .admin-nav {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+      .admin-nav::-webkit-scrollbar { display: none; }
+      .admin-nav a {
+        flex: 0 0 auto;
+        margin-bottom: 0;
+        white-space: nowrap;
+      }
+      .admin-content { padding: 16px 10px 48px; overflow: visible; }
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat-card { padding: 13px; border-radius: 14px; }
+      .stat-card .num { font-size: 21px; }
+      .admin-content > .tab-panel > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+      .admin-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+    @media (max-width: 420px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .admin-nav { gap: 6px; }
+    }
+  </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"></head>
+<body>
+  <div id="navContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <h3>Admin Panel</h3>
+      <nav class="admin-nav">
+        <a class="active" onclick="showTab('dashboard', this)">ğŸ“Š Dashboard</a>
+        <a onclick="showTab('pending', this)">â³ Onay Bekleyen</a>
+        <a onclick="showTab('all-listings', this)">ğŸ“‹ TÃ¼m Ä°lanlar</a>
+        <a onclick="showTab('users', this)">ğŸ‘¥ KullanÄ±cÄ±lar</a>
+        <a onclick="showTab('reports', this)">ğŸš© Åikayetler</a>
+      </nav>
+    </aside>
+
+    <div class="admin-content">
+      <!-- DASHBOARD -->
+      <div class="tab-panel active" id="tab-dashboard">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:24px">ğŸ“Š Dashboard</h2>
+        <div class="stats-grid" id="statsGrid">
+          <div class="skeleton" style="height:80px;border-radius:16px"></div>
+          <div class="skeleton" style="height:80px;border-radius:16px"></div>
+          <div class="skeleton" style="height:80px;border-radius:16px"></div>
+          <div class="skeleton" style="height:80px;border-radius:16px"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:14px">Åehir DaÄŸÄ±lÄ±mÄ± (Top 10)</h3>
+            <div id="cityChart" style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px"></div>
+          </div>
+          <div>
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:14px">HÄ±zlÄ± Onay</h3>
+            <div id="quickPending"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENDING -->
+      <div class="tab-panel" id="tab-pending">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:24px">â³ Onay Bekleyen Ä°lanlar</h2>
+        <div id="pendingList"></div>
+      </div>
+
+      <!-- ALL LISTINGS -->
+      <div class="tab-panel" id="tab-all-listings">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:24px">ğŸ“‹ TÃ¼m Ä°lanlar</h2>
+        <div style="overflow-x:auto">
+          <table class="admin-table">
+            <thead><tr><th>BaÅŸlÄ±k</th><th>Kategori</th><th>Åehir</th><th>Fiyat</th><th>Durum</th><th>Tarih</th><th>Ä°ÅŸlem</th></tr></thead>
+            <tbody id="allListingsBody"></tbody>
+          </table>
+        </div>
+        <div id="allListingsPag" class="pagination"></div>
+      </div>
+
+      <!-- USERS -->
+      <div class="tab-panel" id="tab-users">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:24px">ğŸ‘¥ KullanÄ±cÄ±lar</h2>
+        <div style="overflow-x:auto">
+          <table class="admin-table">
+            <thead><tr><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Rol</th><th>Ä°lan</th><th>KayÄ±t</th><th>Ä°ÅŸlem</th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="tab-panel" id="tab-reports">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:24px">ğŸš© Åikayetler</h2>
+        <div id="reportsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNav } from "/js/nav.js";
+    import { apiRequest, isLoggedIn, isAdmin, showToast, formatPrice, timeAgo, escapeHtml, escapeAttr, getListingUrl, cacheListingForDetail } from "/js/api.js";
+
+    document.getElementById("navContainer").innerHTML = renderNav();
+    if (!isLoggedIn() || !isAdmin()) { showToast("Admin yetkisi gerekli", "error"); window.location.href = "../index.html"; }
+
+    let activeTab = "dashboard";
+    const adminListingCache = new Map();
+
+    window.cacheAdminListing = function(key) {
+      const listing = adminListingCache.get(key);
+      if (listing) cacheListingForDetail(listing);
+    };
+
+    window.showTab = function(name, tabEl) {
+      activeTab = name;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".admin-nav a").forEach(a => a.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      if (tabEl) tabEl.classList.add("active");
+      if (name === "dashboard") loadDashboard();
+      if (name === "pending") loadPending();
+      if (name === "all-listings") loadAllListings();
+      if (name === "users") loadUsers();
+      if (name === "reports") loadReports();
+    };
+
+    async function loadDashboard() {
+      try {
+        const s = await apiRequest("/admin/stats");
+        document.getElementById("statsGrid").innerHTML = [
+          { num: s.totalListings, lbl: "Toplam Ä°lan" },
+          { num: s.pendingListings, lbl: "Onay Bekleyen" },
+          { num: s.approvedListings, lbl: "YayÄ±nda" },
+          { num: s.totalUsers, lbl: "Toplam Ãœye" },
+          { num: s.totalReports, lbl: "AÃ§Ä±k Åikayet" },
+          { num: s.newListingsThisWeek, lbl: "Bu Hafta Ä°lan" },
+        ].map(i => `<div class="stat-card"><div class="num">${i.num}</div><div class="lbl">${i.lbl}</div></div>`).join("");
+
+        // City chart
+        const topCityCount = s.byCity?.[0]?.count || 0;
+        document.getElementById("cityChart").innerHTML = topCityCount ? s.byCity.map(c =>
+          `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div style="flex:1;font-size:13px;color:var(--text2)">${escapeHtml(c._id || "")}</div>
+            <div style="background:var(--bg3);border-radius:4px;overflow:hidden;flex:2;height:8px">
+              <div style="background:var(--accent);height:100%;width:${Math.min(100, c.count / topCityCount * 100)}%"></div>
+            </div>
+            <div style="font-size:12px;color:var(--text3);width:30px;text-align:right">${c.count}</div>
+          </div>`).join("") : `<div style="color:var(--text3);font-size:14px">HenÃ¼z ÅŸehir verisi yok.</div>`;
+
+        // Quick pending
+        await loadPendingInto("quickPending", 3);
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadPendingInto(containerId, limit = 999) {
+      const listings = await apiRequest("/admin/listings/pending");
+      const slice = limit ? listings.slice(0, limit) : listings;
+      const container = document.getElementById(containerId);
+      if (!slice.length) { container.innerHTML = `<div style="color:var(--text3);font-size:14px;padding:16px">Bekleyen ilan yok âœ…</div>`; return; }
+      container.innerHTML = slice.map(l => {
+        const cacheKey = encodeURIComponent(l._id || l.slug || "");
+        adminListingCache.set(cacheKey, l);
+        return `
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px">
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px">${escapeHtml(l.title || "")}</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:10px">ğŸ‘¤ ${escapeHtml(l.owner?.name || "")} â€¢ ğŸ“ ${escapeHtml(l.city || "")} â€¢ ${timeAgo(l.createdAt)}</div>
+          <div style="display:flex;gap:8px">
+            <a href="${escapeAttr(getListingUrl(l))}" target="_blank" class="btn btn-secondary btn-sm" onclick="cacheAdminListing('${escapeAttr(cacheKey)}')">ğŸ‘ Ã–nizle</a>
+            <button class="btn btn-primary btn-sm" onclick="approve('${l._id}')">âœ… Onayla</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectModal('${l._id}')">âŒ Reddet</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loadPending() { await loadPendingInto("pendingList"); }
+
+    async function loadAllListings(page = 1) {
+      const { listings, pagination } = await apiRequest(`/admin/listings?page=${page}&limit=20`);
+      document.getElementById("allListingsBody").innerHTML = listings.length ? listings.map(l => {
+        const cacheKey = encodeURIComponent(l._id || l.slug || "");
+        adminListingCache.set(cacheKey, l);
+        const statusClass = ["pending", "approved", "rejected"].includes(l.status) ? l.status : "pending";
+        return `
+        <tr>
+          <td><a href="${escapeAttr(getListingUrl(l))}" style="color:var(--accent)" onclick="cacheAdminListing('${escapeAttr(cacheKey)}')">${escapeHtml(String(l.title || "").substring(0, 40))}</a></td>
+          <td>${l.category === "property" ? "ğŸ  Emlak" : "ğŸš— AraÃ§"}</td>
+          <td>${escapeHtml(l.city || "")}</td>
+          <td style="color:var(--accent);font-weight:600">${formatPrice(l.price)}</td>
+          <td><span class="status-badge badge-${statusClass}">${escapeHtml(l.status || "")}</span></td>
+          <td>${timeAgo(l.createdAt)}</td>
+          <td style="display:flex;gap:6px">
+            ${l.status !== "approved" ? `<button class="btn btn-primary btn-sm" onclick="approve('${l._id}')">Onayla</button>` : ""}
+            <button class="btn btn-sm" style="background:rgba(255,209,102,.1);color:var(--yellow);border:1px solid rgba(255,209,102,.3)" onclick="feature('${l._id}')">â­</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectModal('${l._id}')">Reddet</button>
+          </td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" style="color:var(--text3);text-align:center;padding:24px">HenÃ¼z ilan yok.</td></tr>`;
+    }
+
+    async function loadUsers() {
+      const { users } = await apiRequest("/admin/users?limit=50");
+      document.getElementById("usersBody").innerHTML = users.map(u => `
+        <tr>
+          <td>${escapeHtml(u.name || "")}</td>
+          <td>${escapeHtml(u.email || "")}</td>
+          <td>${escapeHtml(u.phone || "")}</td>
+          <td><span class="chip">${escapeHtml(u.role || "")}</span></td>
+          <td>${u.listingCount || 0}</td>
+          <td>${timeAgo(u.createdAt)}</td>
+          <td><button class="btn btn-sm ${u.isBanned ? "btn-primary" : "btn-danger"}" onclick="banUser('${u._id}')">
+            ${u.isBanned ? "YasaÄŸÄ± KaldÄ±r" : "Yasakla"}
+          </button></td>
+        </tr>`).join("");
+    }
+
+    async function loadReports() {
+      const reports = await apiRequest("/admin/reports");
+      const el = document.getElementById("reportsList");
+      if (!reports.length) { el.innerHTML = `<div class="empty-state"><div class="icon">ğŸ‰</div><h3>Åikayet Yok</h3></div>`; return; }
+      el.innerHTML = reports.map(r => `
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+            <div>
+              <div style="font-weight:600;margin-bottom:4px">ğŸ“¢ ${escapeHtml(r.reason || "")} â€“ ${escapeHtml(r.listing?.title || "Ilan silinmis")}</div>
+              ${r.description ? `<div style="font-size:13px;color:var(--text2);margin-bottom:4px">${escapeHtml(r.description)}</div>` : ""}
+              <div style="font-size:12px;color:var(--text3)">Åikayet eden: ${escapeHtml(r.reportedBy?.name || "Anonim")} â€¢ ${timeAgo(r.createdAt)}</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="dismissReport('${r._id}')">Kapat</button>
+          </div>
+        </div>`).join("");
+    }
+
+    window.approve = async function(id) {
+      try {
+        await apiRequest(`/admin/listings/${id}/approve`, { method: "PUT" });
+        showToast("Ä°lan onaylandÄ± âœ…", "success");
+        refreshActiveTab();
+      } catch (e) { showToast(e.message, "error"); }
+    };
+
+    window.rejectModal = async function(id) {
+      const reason = prompt("Red sebebi girin (opsiyonel):") || "Uygunsuz iÃ§erik";
+      try {
+        await apiRequest(`/admin/listings/${id}/reject`, { method: "PUT", body: JSON.stringify({ reason }) });
+        showToast("Ä°lan reddedildi", "success");
+        refreshActiveTab();
+      } catch (e) { showToast(e.message, "error"); }
+    };
+
+    window.feature = async function(id) {
+      try {
+        const res = await apiRequest(`/admin/listings/${id}/feature`, { method: "PUT" });
+        showToast(res.message, "success");
+        refreshActiveTab();
+      } catch (e) { showToast(e.message, "error"); }
+    };
+
+    function refreshActiveTab() {
+      if (activeTab === "dashboard") loadDashboard();
+      if (activeTab === "pending") loadPending();
+      if (activeTab === "all-listings") loadAllListings();
+      if (activeTab === "users") loadUsers();
+      if (activeTab === "reports") loadReports();
+    }
+
+    window.banUser = async function(id) {
+      if (!confirm("Emin misin?")) return;
+      try {
+        const res = await apiRequest(`/admin/users/${id}/ban`, { method: "PUT" });
+        showToast(res.message, "success");
+        loadUsers();
+      } catch (e) { showToast(e.message, "error"); }
+    };
+
+    window.dismissReport = async function(id) {
+      try {
+        await apiRequest(`/admin/reports/${id}/dismiss`, { method: "PUT" });
+        showToast("Åikayet kapatÄ±ldÄ±", "success");
+        loadReports();
+      } catch (e) { showToast(e.message, "error"); }
+    };
+
+    loadDashboard();
+  </script>
+</body>
+</html>
+
